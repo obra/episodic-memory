@@ -43,34 +43,69 @@ import { solverSystemPrompt } from './prompts.js';
  */
 export type { PidRegistry };
 
-/** The call budget is spent: the run stops and keeps everything validated so far. */
+/** The call budget or the USD budget is spent: the run stops and keeps everything validated so far. */
 export class BudgetExhausted extends Error {
-  constructor(public readonly max: number) {
-    super(`Call budget exhausted after ${max} subprocess calls.`);
+  constructor(public readonly max: number, usd?: { used: number; max: number }) {
+    super(
+      usd
+        ? `USD budget exhausted: $${usd.used.toFixed(2)} spent of a $${usd.max} cap.`
+        : `Call budget exhausted after ${max} subprocess calls.`
+    );
     this.name = 'BudgetExhausted';
   }
 }
 
 /**
- * A shared counter of subprocess calls across a whole run.
+ * A shared counter of subprocess calls and their USD cost across a whole run.
  *
  * Not a semaphore: this bounds total spend, while the semaphore bounds
  * concurrency. A run needs both — one task at a time still costs a call each.
+ *
+ * `spend` refuses a call when either cap is reached. The caller reports the cost of each finished call with
+ * `charge`. A call that is already running when the USD cap is reached still finishes, so a run with
+ * concurrency N can pass the USD cap by up to N times the per-call SDK cap.
  */
 export class CallBudget {
   used = 0;
+  usedUsd = 0;
 
-  constructor(public readonly max: number) {}
+  constructor(
+    public readonly max: number,
+    public readonly maxUsd: number = Number.POSITIVE_INFINITY
+  ) {}
 
-  /** Take one call, or throw when the cap is already reached. */
+  /** Take one call, or throw when the call cap or the USD cap is already reached. */
   spend(): void {
+    if (this.usedUsd >= this.maxUsd) {
+      throw new BudgetExhausted(this.max, { used: this.usedUsd, max: this.maxUsd });
+    }
     if (this.used >= this.max) throw new BudgetExhausted(this.max);
     this.used += 1;
+  }
+
+  /** Add the USD cost of one finished call. */
+  charge(usd: number): void {
+    if (Number.isFinite(usd) && usd > 0) this.usedUsd += usd;
+  }
+
+  /** True when the next `spend` would throw. */
+  exhausted(): boolean {
+    return this.used >= this.max || this.usedUsd >= this.maxUsd;
   }
 
   remaining(): number {
     return Math.max(0, this.max - this.used);
   }
+}
+
+/**
+ * The USD to charge for one finished agent call.
+ *
+ * A reply with no cost (for example a timeout before the final result) may still have spent money. The
+ * function then returns the per-call SDK cap, so the USD budget errs on the side of stopping.
+ */
+export function callCostUsd(cost: { usd: number | null } | undefined, perCallCapUsd: number): number {
+  return typeof cost?.usd === 'number' ? cost.usd : perCallCapUsd;
 }
 
 /** What `solveTask` needs beyond the task itself. */
@@ -196,6 +231,7 @@ export async function solveTask(
         pids: options.pids,
       })
     );
+    options.budget?.charge(callCostUsd(result.cost, options.maxBudgetUsd ?? 1));
     text = result.text;
     trace = result.trace;
     cost = result.cost;

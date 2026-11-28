@@ -345,6 +345,32 @@ describe('CallBudget', () => {
     expect(budget.used).toBe(0);
     expect(budget.remaining()).toBe(5);
   });
+
+  it('refuses the next call once the USD cap is reached', () => {
+    const budget = new CallBudget(100, 1);
+    budget.spend();
+    budget.charge(0.5);
+    budget.spend();
+    budget.charge(0.5);
+    expect(budget.usedUsd).toBe(1);
+    expect(budget.exhausted()).toBe(true);
+    expect(() => budget.spend()).toThrow(BudgetExhausted);
+    expect(budget.used).toBe(2);
+  });
+
+  it('has no USD cap when none is given', () => {
+    const budget = new CallBudget(3);
+    budget.spend();
+    budget.charge(1000);
+    expect(budget.exhausted()).toBe(false);
+    expect(() => budget.spend()).not.toThrow();
+  });
+
+  it('is exhausted at the call cap too', () => {
+    const budget = new CallBudget(1, 5);
+    budget.spend();
+    expect(budget.exhausted()).toBe(true);
+  });
 });
 
 describe('solveMany', () => {
@@ -425,6 +451,34 @@ describe('solveMany', () => {
 
     expect(budget.used).toBe(2);
     expect(listAttempts(learning, { runId: 'run-many' }).length).toBeLessThanOrEqual(2);
+  });
+
+  it('charges each reply and stops at the USD cap', async () => {
+    const snapshotId = await createSnapshot(learning, 'run-many', []);
+    const agent = fakeAgent(`path: ${ARCHIVE}\nlines: 4-8\nproject: proj-a`, {
+      cost: { turns: 1, inputTokens: 1, outputTokens: 1, usd: 0.5 },
+    });
+    const budget = new CallBudget(100, 1);
+    const options = {
+      snapshotId, runId: 'run-many', role: 'solve' as const, runAgent: agent.fn as any, model: 'sonnet', pids, budget,
+    };
+    const [a, b, c] = tasks(3);
+
+    await solveTask(dbs, a, options);
+    await solveTask(dbs, b, options);
+    await expect(solveTask(dbs, c, options)).rejects.toThrow(BudgetExhausted);
+    expect(budget.used).toBe(2);
+    expect(budget.usedUsd).toBe(1);
+  });
+
+  it('charges the per-call SDK cap when a reply carries no cost', async () => {
+    const snapshotId = await createSnapshot(learning, 'run-many', []);
+    const agent = fakeAgent('no answer', { cost: { turns: 0, inputTokens: 0, outputTokens: 0, usd: null } });
+    const budget = new CallBudget(100, 5);
+    await solveTask(dbs, tasks(1)[0], {
+      snapshotId, runId: 'run-many', role: 'solve', runAgent: agent.fn as any, model: 'sonnet', pids, budget, maxBudgetUsd: 2,
+    });
+    expect(budget.usedUsd).toBe(2);
   });
 
   const pids = { add() {}, remove() {} };

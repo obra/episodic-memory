@@ -31,7 +31,7 @@ import { diagnosePrompt } from './prompts.js';
 import { buildLearnToolServer } from './sdk-tools.js';
 import { globalAgentSemaphore } from './semaphore.js';
 import { runAgent } from './agent-runner.js';
-import { BudgetExhausted, solveMany, solveTask } from './solver.js';
+import { BudgetExhausted, callCostUsd, solveMany, solveTask } from './solver.js';
 import { parseSolverAnswer, samePath } from './grade.js';
 import { validateCandidate } from './validate.js';
 /** The score a stored procedure must reach to be offered to the learner. */
@@ -301,7 +301,7 @@ export async function runLeafLearner(dbs, options) {
         });
         try {
             options.budget.spend();
-            await globalAgentSemaphore().run(() => runAgentFn({
+            const reply = await globalAgentSemaphore().run(() => runAgentFn({
                 prompt,
                 systemPrompt,
                 server,
@@ -312,6 +312,7 @@ export async function runLeafLearner(dbs, options) {
                 model,
                 pids,
             }));
+            options.budget.charge(callCostUsd(reply?.cost, 1));
         }
         catch (error) {
             if (error instanceof BudgetExhausted) {

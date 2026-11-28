@@ -37,7 +37,7 @@ import { SIGNAL_KINDS, SIGNAL_TIERS, addRejection, attemptsExist, createRun, fin
 import { activate, createSnapshot, insertKnowledgeEntry, DuplicateEntry, } from './knowledge-db.js';
 import { gateEntry } from './knowledge-gate.js';
 import { createSemaphore, globalAgentSemaphore } from './semaphore.js';
-import { BudgetExhausted, solveMany } from './solver.js';
+import { BudgetExhausted, callCostUsd, solveMany } from './solver.js';
 import { buildLearnToolServer } from './sdk-tools.js';
 import { runAgent } from './agent-runner.js';
 import { BOOTSTRAP_SKILL_SLUGS, bootstrapperBrief, bootstrapperSystemPrompt, mergeInstructionPrompt, reflectPrompt, } from './prompts.js';
@@ -278,7 +278,7 @@ export async function runBootstrap(dbs, options) {
             // The global limiter bounds every subprocess in the process; the stage's
             // own bound (`opts.concurrency`) is the tighter of the two in a test.
             try {
-                await globalAgentSemaphore().run(() => runAgentFn({
+                const reply = await globalAgentSemaphore().run(() => runAgentFn({
                     prompt: bootstrapperBrief(stats.project, {
                         exchanges: stats.exchanges,
                         sessions: stats.sessions,
@@ -294,6 +294,7 @@ export async function runBootstrap(dbs, options) {
                     model,
                     pids: options.pids,
                 }));
+                budget.charge(callCostUsd(reply?.cost, 1));
             }
             catch (error) {
                 // One project's bootstrapper failing is not the run failing: the other

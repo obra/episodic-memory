@@ -28,25 +28,47 @@ import { runAgent, type PidRegistry } from './agent-runner.js';
  * of a live run alone. The solver re-exports the type because it is the first consumer.
  */
 export type { PidRegistry };
-/** The call budget is spent: the run stops and keeps everything validated so far. */
+/** The call budget or the USD budget is spent: the run stops and keeps everything validated so far. */
 export declare class BudgetExhausted extends Error {
     readonly max: number;
-    constructor(max: number);
+    constructor(max: number, usd?: {
+        used: number;
+        max: number;
+    });
 }
 /**
- * A shared counter of subprocess calls across a whole run.
+ * A shared counter of subprocess calls and their USD cost across a whole run.
  *
  * Not a semaphore: this bounds total spend, while the semaphore bounds
  * concurrency. A run needs both — one task at a time still costs a call each.
+ *
+ * `spend` refuses a call when either cap is reached. The caller reports the cost of each finished call with
+ * `charge`. A call that is already running when the USD cap is reached still finishes, so a run with
+ * concurrency N can pass the USD cap by up to N times the per-call SDK cap.
  */
 export declare class CallBudget {
     readonly max: number;
+    readonly maxUsd: number;
     used: number;
-    constructor(max: number);
-    /** Take one call, or throw when the cap is already reached. */
+    usedUsd: number;
+    constructor(max: number, maxUsd?: number);
+    /** Take one call, or throw when the call cap or the USD cap is already reached. */
     spend(): void;
+    /** Add the USD cost of one finished call. */
+    charge(usd: number): void;
+    /** True when the next `spend` would throw. */
+    exhausted(): boolean;
     remaining(): number;
 }
+/**
+ * The USD to charge for one finished agent call.
+ *
+ * A reply with no cost (for example a timeout before the final result) may still have spent money. The
+ * function then returns the per-call SDK cap, so the USD budget errs on the side of stopping.
+ */
+export declare function callCostUsd(cost: {
+    usd: number | null;
+} | undefined, perCallCapUsd: number): number;
 /** What `solveTask` needs beyond the task itself. */
 export interface SolveOptions {
     snapshotId: number;

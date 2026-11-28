@@ -433,7 +433,7 @@ Every setting is read at call time and ignored when absent, not a positive numbe
 | `EPISODIC_MEMORY_LEARN_MODEL` | `sonnet` | Model for every learning call: solver, learner, judge and task generation. Falls back to `EPISODIC_MEMORY_API_MODEL_FALLBACK` (default `sonnet`) on error; the digest and summary models are unaffected |
 | `EPISODIC_MEMORY_LEARN_APPROVE` | `instructions` | Approval mode: `instructions` (instructions need `learn approve`; skills activate on validation), `all` (both need approval), `none` (both activate on validation) |
 | `EPISODIC_MEMORY_LEARN_MAX_CALLS` | `200` | Subprocess calls per run. The baseline is computed first; a run that cannot afford it refuses to start, and a run that spends past it stops with status `stopped` |
-| `EPISODIC_MEMORY_LEARN_MAX_USD` | `5` | USD cap recorded on each run and printed by `learn report` against what was spent. The SDK-level cap per subprocess is fixed at $1 |
+| `EPISODIC_MEMORY_LEARN_MAX_USD` | `5` | USD spent per run. A run that reaches it starts no new subprocess and stops with status `stopped`. A call with no reported cost counts as the per-call cap. Calls already running finish, so a run can pass the cap by up to the concurrency times the per-call cap. The SDK-level cap per subprocess is fixed at $1. The final held-out measurement is not bounded |
 | `EPISODIC_MEMORY_LEARN_MAX_MINUTES` | `60` | Wall-clock a real run is expected to fit. Not a hard stop. A live run refreshes its lock, so the 2-hour stale timeout of the lock reclaims only the lock of a stopped run |
 | `EPISODIC_MEMORY_LEARN_MAX_TASKS` | `120` | Tasks kept when generating a practice set |
 | `EPISODIC_MEMORY_LEARN_CONCURRENCY` | `3` | One global subprocess semaphore shared by every level, so depth never multiplies processes |
@@ -471,7 +471,7 @@ Learning is the expensive part of episodic-memory. Each solved task, each valida
 - `learn improve` — a signal-train solve, then per leaf up to `ROUNDS × (diagnose + propose + validate)`
   calls, then merges, then one held-out `test` evaluation.
 
-`EPISODIC_MEMORY_LEARN_MAX_CALLS` bounds the total; a run that hits it stops with status `stopped` and
+`EPISODIC_MEMORY_LEARN_MAX_CALLS` and `EPISODIC_MEMORY_LEARN_MAX_USD` bound the total; a run that hits either cap stops with status `stopped` and
 keeps everything it already validated. `learn report` prints the calls and USD spent against the caps. The report also shows the pass rate on both splits before and after, and every rejected proposal with the gate that rejected it. Nothing
 here runs from a hook, so no session start spends money. `learn` also defers entirely while the shared GPU
 is reserved and when the summarizer reentrancy guard is set.

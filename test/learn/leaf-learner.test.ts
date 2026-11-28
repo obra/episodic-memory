@@ -280,6 +280,22 @@ describe('runLeafLearner', () => {
     expect(skills.map(entry => entry.slug)).toEqual(['release-notes']);
   });
 
+  it('charges the learner call to the USD budget', async () => {
+    const failed = addTask();
+    seedAttempt(failed.id, false);
+    const budget = new CallBudget(200, 100);
+    await runLeafLearner(dbs, {
+      ...common(),
+      rounds: 1,
+      budget,
+      runId,
+      taskIds: [failed.id],
+      solve: fakeSolve(fixedBy({ [failed.id]: 'release-notes' })).fn,
+      runAgent: fakeLearner([fixProposal()]).fn,
+    });
+    expect(budget.usedUsd).toBeCloseTo(0.01);
+  });
+
   it('leaves a passing instruction a candidate under the default mode, and activates it under none', async () => {
     const make = async () => {
       const failed = addTask();

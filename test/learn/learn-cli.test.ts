@@ -251,6 +251,41 @@ describe('runLearnCli', () => {
     }
   });
 
+  it('names the USD cap, not the call cap, when a solve stops at MAX_USD', async () => {
+    const previous = process.env.EPISODIC_MEMORY_LEARN_MAX_USD;
+    process.env.EPISODIC_MEMORY_LEARN_MAX_USD = '0.01';
+    try {
+      const runId = createRun(learning, { phase: 'improve', seed: 1, budget: {} });
+      for (let i = 0; i < 8; i += 1) {
+        learning
+          .prepare(
+            `INSERT INTO learning_task (run_id, kind, tier, split, project, prompt, truth, status)
+             VALUES (?, 'locate', 2, 'train', 'proj-a', ?, ?, 'ok')`
+          )
+          .run(
+            runId,
+            `prompt ${i}`,
+            JSON.stringify({
+              exchanges: [{ id: HEX, path: '/archive/proj-a/s-0.jsonl', lineStart: 1, lineEnd: 9, sessionId: 's0' }],
+              sessionDateRange: ['2026-03-01', '2026-03-01'],
+              project: 'proj-a',
+              assistantMessage: 'x',
+            })
+          );
+      }
+
+      const cap = capture();
+      const code = await runLearnCli(['solve', '--split', 'train'], { ...cap.deps, dbs, runAgent: fakeRunAgent().fn });
+
+      expect(code).toBe(0);
+      expect(cap.stderr()).toMatch(/USD budget exhausted/);
+      expect(cap.stderr()).not.toMatch(/after 200 subprocess calls/);
+    } finally {
+      if (previous === undefined) delete process.env.EPISODIC_MEMORY_LEARN_MAX_USD;
+      else process.env.EPISODIC_MEMORY_LEARN_MAX_USD = previous;
+    }
+  });
+
   it('refuses to start a bootstrap whose doubled baseline exceeds the call budget', async () => {
     const previous = process.env.EPISODIC_MEMORY_LEARN_MAX_CALLS;
     process.env.EPISODIC_MEMORY_LEARN_MAX_CALLS = '3';

@@ -234,7 +234,7 @@ async function commandSolve(dbs, argv, deps) {
                 pids,
                 runAgent: deps.runAgent,
                 judge: deps.judge,
-                budget: new CallBudget(config.maxCalls),
+                budget: new CallBudget(config.maxCalls, config.maxUsd),
             });
             const passed = attempts.filter(attempt => attempt.passed).length;
             const graded = attempts.filter(attempt => attempt.outcome === 'graded').length;
@@ -255,7 +255,7 @@ async function commandSolve(dbs, argv, deps) {
                     budgetExhausted: true,
                     maxCalls: error.max,
                 });
-                deps.stderr(`episodic-memory learn: call budget exhausted after ${error.max} subprocess calls; ` +
+                deps.stderr(`episodic-memory learn: ${error.message} ` +
                     `stopped run ${runId} and kept ${kept.length} validated attempt(s)\n`);
                 return 0;
             }
@@ -306,7 +306,7 @@ async function commandBootstrap(dbs, argv, deps) {
         }
         deps.stderr(`episodic-memory learn: bootstrapping with concurrency ${config.concurrency}\n`);
         const { runBootstrap } = await import('./bootstrap.js');
-        const budget = new CallBudget(config.maxCalls);
+        const budget = new CallBudget(config.maxCalls, config.maxUsd);
         let result;
         try {
             result = await runBootstrap(dbs, {
@@ -323,7 +323,7 @@ async function commandBootstrap(dbs, argv, deps) {
         }
         catch (error) {
             if (error instanceof BudgetExhausted) {
-                deps.stderr(`episodic-memory learn: call budget exhausted after ${error.max} subprocess calls\n`);
+                deps.stderr(`episodic-memory learn: ${error.message}\n`);
                 return 0;
             }
             throw error;
@@ -369,7 +369,7 @@ async function commandImprove(dbs, argv, deps) {
         }
         deps.stderr(`episodic-memory learn: improving with ${rounds} round(s), concurrency ${config.concurrency}` +
             `${dryRun ? ', dry run (no learners)' : ''}\n`);
-        const budget = new CallBudget(config.maxCalls);
+        const budget = new CallBudget(config.maxCalls, config.maxUsd);
         let result;
         try {
             result = await runLearn(dbs, {
@@ -388,7 +388,7 @@ async function commandImprove(dbs, argv, deps) {
         }
         catch (error) {
             if (error instanceof BudgetExhausted) {
-                deps.stderr(`episodic-memory learn: call budget exhausted after ${error.max} subprocess calls; stopped\n`);
+                deps.stderr(`episodic-memory learn: ${error.message} Stopped.\n`);
                 return 0;
             }
             throw error;

@@ -358,7 +358,7 @@ export async function runLearn(dbs, options) {
         // a round that keeps nothing must not pay for another full-train solve.
         let roundChangedKnowledge = false;
         for (let round = 0; round < totalRounds; round += 1) {
-            if (result.status === 'stopped' || budget.used >= budget.max) {
+            if (result.status === 'stopped' || budget.exhausted()) {
                 result.status = 'stopped';
                 break;
             }
@@ -525,7 +525,7 @@ export async function runLearn(dbs, options) {
             if (keptThisRound > 0) {
                 await writeLearnedBlocks(dbs.store, dbs.learning, config.maxChars);
             }
-            if (result.status === 'stopped' || budget.used >= budget.max) {
+            if (result.status === 'stopped' || budget.exhausted()) {
                 result.status = 'stopped';
                 break;
             }

@@ -257,7 +257,7 @@ Regenerate: `repo-tools map . --out=<dir>` · Check: `repo-tools check . --docs=
 | totalSourceFiles | 331 | repo-tools map |
 | totalClasses | 13 | repo-tools map |
 | totalInterfaces | 165 | repo-tools map |
-| totalFunctions | 435 | repo-tools map |
+| totalFunctions | 436 | repo-tools map |
 | totalConstants | 100 | repo-tools map |
 
 The tool names, the table names and the model name come from a direct reading of `src/mcp-server.ts`, `src/db.ts` and `src/embeddings.ts`. They are not `repo-tools map` metrics.

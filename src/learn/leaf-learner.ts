@@ -46,7 +46,7 @@ import { diagnosePrompt } from './prompts.js';
 import { buildLearnToolServer } from './sdk-tools.js';
 import { globalAgentSemaphore } from './semaphore.js';
 import { runAgent } from './agent-runner.js';
-import { BudgetExhausted, CallBudget, solveMany, solveTask, type PidRegistry } from './solver.js';
+import { BudgetExhausted, CallBudget, callCostUsd, solveMany, solveTask, type PidRegistry } from './solver.js';
 import { parseSolverAnswer, samePath } from './grade.js';
 import { validateCandidate } from './validate.js';
 import type {
@@ -397,7 +397,7 @@ export async function runLeafLearner(
 
     try {
       options.budget.spend();
-      await globalAgentSemaphore().run(() =>
+      const reply = await globalAgentSemaphore().run(() =>
         runAgentFn({
           prompt,
           systemPrompt,
@@ -410,6 +410,7 @@ export async function runLeafLearner(
           pids,
         })
       );
+      options.budget.charge(callCostUsd(reply?.cost, 1));
     } catch (error) {
       if (error instanceof BudgetExhausted) {
         result.stopped = true;

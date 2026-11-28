@@ -809,6 +809,23 @@ describe('runBootstrap', () => {
     expect(getRun(learning, result.runId)!.status).toBe('stopped');
   });
 
+  it('charges each bootstrapper call and stops at the USD cap', async () => {
+    seedSignalTasks();
+    const agent = bootstrapAgent({ 'proj-a': [proposal({ slug: 'navigation' })] });
+    const budget = new CallBudget(50, 0.01);
+
+    const result = await runBootstrap(dbs, {
+      runAgent: agent.fn as any,
+      model: 'test-model',
+      budget,
+      textModel: fakeTextModel().fn,
+    });
+
+    expect(budget.used).toBe(1);
+    expect(budget.usedUsd).toBeCloseTo(0.01);
+    expect(result.status).toBe('stopped');
+  });
+
   // A record that measured no task looked like a measurement to `learn approve`.
   it('stores no validation record for a candidate that the run could not measure', async () => {
     seedSignalTasks();

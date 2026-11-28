@@ -57,7 +57,7 @@ import {
 import { gateEntry } from './knowledge-gate.js';
 import type { IdCitationResolver, ResolvedExchange } from './cited-ids.js';
 import { createSemaphore, globalAgentSemaphore } from './semaphore.js';
-import { BudgetExhausted, CallBudget, solveMany } from './solver.js';
+import { BudgetExhausted, CallBudget, callCostUsd, solveMany } from './solver.js';
 import { buildLearnToolServer } from './sdk-tools.js';
 import { runAgent, type PidRegistry } from './agent-runner.js';
 import {
@@ -444,7 +444,7 @@ export async function runBootstrap(
         // The global limiter bounds every subprocess in the process; the stage's
         // own bound (`opts.concurrency`) is the tighter of the two in a test.
         try {
-          await globalAgentSemaphore().run(() =>
+          const reply = await globalAgentSemaphore().run(() =>
             runAgentFn({
               prompt: bootstrapperBrief(stats.project, {
                 exchanges: stats.exchanges,
@@ -462,6 +462,7 @@ export async function runBootstrap(
               pids: options.pids,
             })
           );
+          budget.charge(callCostUsd(reply?.cost, 1));
         } catch (error) {
           // One project's bootstrapper failing is not the run failing: the other
           // projects' proposals are still worth gating. A spend exhaustion is
