@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [1.15.2] - 2026-11-28
+
 ### Fixed
 
 - **learn: `EPISODIC_MEMORY_LEARN_MAX_USD` is enforced.** The cap was only recorded and printed: a run logged `$25.58/$5` and went on. The run budget now adds the cost of every solver, learner and bootstrapper call, refuses a new call at the cap, and the run stops with status `stopped`. A reply with no cost counts as the $1 per-call cap. The default value does not change. The stop message of `learn solve`, `learn bootstrap` and `learn improve` names the cap that stopped the run; before, a USD stop printed "call budget exhausted after 200 subprocess calls".
