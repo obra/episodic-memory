@@ -45,7 +45,7 @@ jobs:
       # The two doc gates read the source, so they run after the final build.
       # repo-tools is pinned to the version the gates were verified with.
       - name: Install repo-tools
-        run: npm install -g @danielsimonjr/repo-tools@2.3.0
+        run: npm install -g @danielsimonjr/repo-tools@2.8.0
       - name: Architecture docs gate (no drift from the recorded counts)
         run: repo-tools check . --docs=docs/architecture
       - name: Code docs gate (every exported symbol documented)
