@@ -28,6 +28,8 @@ export declare function buildTopicPrompt(input: {
     maxTranscriptChars: number;
     maxDocsChars: number;
     budgetChars: number;
+    /** The longest document that check 10 accepts. When set, the rules state it. */
+    maxDocChars?: number;
 }): {
     prompt: string;
     marks: Map<number, string>;

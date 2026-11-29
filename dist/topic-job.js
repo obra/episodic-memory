@@ -116,6 +116,7 @@ async function organizeSession(run, limits, s, exchanges) {
         maxDocsChars: limits.maxDocsChars,
         // The retry adds its error list to the prompt, so the first prompt leaves room for it.
         budgetChars: budget - TOPIC_DEFAULTS.retryReserveChars,
+        maxDocChars: limits.maxDocChars,
     });
     if (built === null) {
         console.error(`topics: session ${s.session_id} skipped: no exchange fits the prompt budget`);

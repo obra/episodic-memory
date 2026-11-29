@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "name": "em",
+    "name": "episodic-memory",
     "schemaVersion": "2.0.0",
     "language": "typescript",
     "totalFiles": 331,
@@ -12932,7 +12932,7 @@
     "totalTypeScriptFiles": 331,
     "totalSourceFiles": 331,
     "totalModules": 4,
-    "totalLinesOfCode": 69449,
+    "totalLinesOfCode": 69472,
     "totalExports": 767,
     "entryRoots": 6,
     "reachableFiles": 57,

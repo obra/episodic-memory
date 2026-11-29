@@ -1376,7 +1376,7 @@ The codebase is organized into the following modules:
 
 ---
 
-### `src/topic-prompts.ts` - Build the prompt of one session edit: the rules, the inventory of every document, the full text of
+### `src/topic-prompts.ts` - The rules with the per-document length limit, when one is given. Without the limit in the rules, the
 
 **Internal Dependencies:**
 | File | Imports | Type |
@@ -2339,7 +2339,7 @@ graph TD
 |----------|-------|
 | Total Source Files | 331 |
 | Subsystems | 4 |
-| Total Lines of Code | 69449 |
+| Total Lines of Code | 69472 |
 | Total Exports | 767 |
 | Total Re-exports | 9 |
 | Total Classes | 13 |

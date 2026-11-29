@@ -818,7 +818,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 309
+      "loc": 310
     },
     {
       "file": "src/topic-phase.ts",
@@ -832,7 +832,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 291
+      "loc": 306
     },
     {
       "file": "src/topic-time.ts",
@@ -2274,7 +2274,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 663
+      "loc": 670
     },
     {
       "file": "test/topic-tool.test.ts",

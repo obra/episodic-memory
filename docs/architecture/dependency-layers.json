@@ -3857,7 +3857,7 @@
         ]
       },
       "src/topic-prompts.ts": {
-        "description": "Build the prompt of one session edit: the rules, the inventory of every document, the full text of",
+        "description": "The rules with the per-document length limit, when one is given. Without the limit in the rules, the",
         "externalDependencies": [],
         "nodeDependencies": [],
         "internalDependencies": [

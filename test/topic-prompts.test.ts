@@ -115,6 +115,13 @@ describe('buildTopicPrompt', () => {
     budgetChars,
   });
 
+  it('states the per-document character limit, so a long document is split and not rejected by check 10', () => {
+    const result = buildTopicPrompt({ ...input([DOC_A], 100000, 1000000), maxDocChars: 8000 });
+    const rules = result!.prompt.split('Inventory:')[0];
+    expect(rules).toContain('- A document has at most 8000 characters.');
+    expect(rules).toContain('start a new document');
+  });
+
   it('holds the marker, the rules, the inventory, the shown documents and the conversation, in order', () => {
     const result = buildTopicPrompt(input([DOC_A], 100000, 1000000));
     expect(result).not.toBeNull();

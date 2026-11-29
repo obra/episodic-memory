@@ -63,6 +63,18 @@ const TOPIC_RULES = [
   '=== END',
 ].join('\n');
 
+/**
+ * The rules with the per-document length limit, when one is given. Without the limit in the rules, the
+ * model grows a long document past it and check 10 rejects the whole session.
+ */
+function topicRules(maxDocChars: number | undefined): string {
+  if (maxDocChars === undefined) return TOPIC_RULES;
+  const limit =
+    `- A document has at most ${maxDocChars} characters. When new text would make a document longer, ` +
+    'start a new document for the new subject and link to it.';
+  return TOPIC_RULES.replace('\n- A slug uses', `\n${limit}\n- A slug uses`);
+}
+
 const FILE_OPEN = /^=== FILE(?:\s+(.*))?$/;
 const DELETE_OPEN = /^=== DELETE(?:\s+(.*))?$/;
 const END_LINE = /^=== END\s*$/;
@@ -87,9 +99,12 @@ export function buildTopicPrompt(input: {
   maxTranscriptChars: number;
   maxDocsChars: number;
   budgetChars: number;
+  /** The longest document that check 10 accepts. When set, the rules state it. */
+  maxDocChars?: number;
 }): { prompt: string; marks: Map<number, string>; shown: Map<string, string> } | null {
   const { text: transcript, marks } = numberExchanges(input.exchanges, input.maxTranscriptChars, { dated: true });
   if (marks.size === 0) return null;
+  const rules = topicRules(input.maxDocChars);
   // Most recently updated first, whatever the caller's order. The sort is stable for equal times.
   const docs = [...input.docs].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
   const inventory = docs.map(d => cutLine(`- ${d.slug}: ${d.title} | ${d.headings.join(' / ')}`, INVENTORY_LINE_CHARS));
@@ -104,7 +119,7 @@ export function buildTopicPrompt(input: {
 
   for (let count = candidates.length; ; count--) {
     const shown = candidates.slice(0, count);
-    const prompt = renderTopicPrompt(inventory, shown, transcript);
+    const prompt = renderTopicPrompt(rules, inventory, shown, transcript);
     if (prompt.length <= input.budgetChars) {
       return {
         prompt,
@@ -116,10 +131,10 @@ export function buildTopicPrompt(input: {
   }
 
   // Nothing shown and still over budget: shorten the transcript to the room left.
-  const room = input.budgetChars - renderTopicPrompt(inventory, [], '').length;
+  const room = input.budgetChars - renderTopicPrompt(rules, inventory, [], '').length;
   const short = numberExchanges(input.exchanges, Math.max(0, Math.min(input.maxTranscriptChars, room)), { dated: true });
   if (short.marks.size === 0) return null;
-  return { prompt: renderTopicPrompt(inventory, [], short.text), marks: short.marks, shown: new Map() };
+  return { prompt: renderTopicPrompt(rules, inventory, [], short.text), marks: short.marks, shown: new Map() };
 }
 
 /** The longest inventory line. A longer line ends with an ellipsis. */
@@ -130,7 +145,7 @@ function cutLine(line: string, max: number): string {
 }
 
 /** Write the prompt sections, in order. A shown document has the form of an answer block. */
-function renderTopicPrompt(inventory: string[], shown: TopicPromptDoc[], transcript: string): string {
+function renderTopicPrompt(rules: string, inventory: string[], shown: TopicPromptDoc[], transcript: string): string {
   const inventoryText = inventory.length > 0 ? inventory.join('\n') : '(none)';
   const shownText =
     shown.length > 0
@@ -139,7 +154,7 @@ function renderTopicPrompt(inventory: string[], shown: TopicPromptDoc[], transcr
   return (
     [
       `${SUMMARIZER_CONTEXT_MARKER}.`,
-      TOPIC_RULES,
+      rules,
       `Inventory:\n${inventoryText}`,
       `Documents shown in full:\n${shownText}`,
       `Conversation:\n\n${transcript}`,
