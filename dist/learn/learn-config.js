@@ -91,6 +91,7 @@ export function learnConfig() {
         minGrounding: count('MIN_GROUNDING', 3),
         solverMaxTurns: count('SOLVER_MAX_TURNS', 8),
         toolResultMaxChars: count('TOOL_RESULT_MAX_CHARS', 2000),
+        finalEvidenceChars: count('FINAL_EVIDENCE_CHARS', 6000),
         learnerMaxTurns: count('LEARNER_MAX_TURNS', 30),
         maxChars: count('MAX_CHARS', 2500),
         leafMax: count('LEAF_MAX', 12),

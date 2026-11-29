@@ -331,6 +331,61 @@ describe('solveTask', () => {
     expect(registry).toBe(pids);
   });
 
+  it('asks once, with no tools, for the final answer when the agent reaches its turn cap', async () => {
+    const t = await task();
+    const snapshotId = await createSnapshot(learning, t.runId, [activeId]);
+    const calls: any[] = [];
+    const answer = `path: ${ARCHIVE}\nlines: 4-8\nproject: proj-a`;
+    const attempt = await solveTask(dbs, t, {
+      snapshotId,
+      runId: t.runId,
+      role: 'solve',
+      runAgent: (async (options: any) => {
+        calls.push(options);
+        if (calls.length === 1) {
+          return {
+            text: 'Agent run failed: Reached maximum number of turns (8)',
+            trace: [{ tool: 'mcp__episodic-learn__search', args: {}, resultAddress: null, resultChars: 9 }],
+            cost: { turns: 8, inputTokens: 100, outputTokens: 10, usd: 0 },
+            outcome: 'error',
+            toolsSeen: [],
+            turnCapReached: true,
+            evidence: 'EVIDENCE-LINE',
+          };
+        }
+        return { text: answer, trace: [], cost: { turns: 1, inputTokens: 20, outputTokens: 5, usd: 0 }, outcome: 'graded', toolsSeen: [] };
+      }) as any,
+      ...deps(),
+    });
+    expect(calls).toHaveLength(2);
+    expect(calls[1].noTools).toBe(true);
+    expect(calls[1].maxTurns).toBe(1);
+    expect(calls[1].prompt).toContain(t.prompt);
+    expect(calls[1].prompt).toContain('EVIDENCE-LINE');
+    expect(attempt.outcome).toBe('graded');
+    expect(attempt.answer).toBe(answer);
+    expect(attempt.cost.turns).toBe(9);
+    expect(attempt.trace).toHaveLength(1);
+  });
+
+  it('sends no final call when the agent fails for another reason', async () => {
+    const t = await task();
+    const snapshotId = await createSnapshot(learning, t.runId, [activeId]);
+    let n = 0;
+    const attempt = await solveTask(dbs, t, {
+      snapshotId,
+      runId: t.runId,
+      role: 'solve',
+      runAgent: (async () => {
+        n++;
+        return { text: 'Agent run failed: boom', trace: [], cost: { turns: 1, inputTokens: 1, outputTokens: 1, usd: 0 }, outcome: 'error', toolsSeen: [] };
+      }) as any,
+      ...deps(),
+    });
+    expect(n).toBe(1);
+    expect(attempt.outcome).toBe('error');
+  });
+
   it('takes the solver turn cap from EPISODIC_MEMORY_LEARN_SOLVER_MAX_TURNS when the caller gives none', async () => {
     const t = await task();
     const snapshotId = await createSnapshot(learning, t.runId, [activeId]);

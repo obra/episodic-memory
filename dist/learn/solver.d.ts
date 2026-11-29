@@ -100,6 +100,11 @@ export declare function promptInputsForSnapshot(dbs: LearnDbs, snapshotId: numbe
     skillsIndex: string;
 }>;
 /**
+ * The prompt of the final no-tools solver call: the task, the evidence that the tool calls returned,
+ * and the request for the final answer.
+ */
+export declare function finalAnswerPrompt(taskPrompt: string, evidence: string): string;
+/**
  * Answer and grade one task.
  *
  * The server hides exactly `task.truth.exchanges`, the sources this task was built from, and nothing else.

@@ -299,6 +299,62 @@ describe('runAgent', () => {
     expect(result.text).toMatch(/timed out/i);
   });
 
+  it('reports a reached turn cap and keeps the tool results, bounded, as evidence for a final call', async () => {
+    const prior = process.env.EPISODIC_MEMORY_LEARN_FINAL_EVIDENCE_CHARS;
+    process.env.EPISODIC_MEMORY_LEARN_FINAL_EVIDENCE_CHARS = '30';
+    try {
+      const result = await runAgent({
+        ...baseOptions,
+        server: server(),
+        queryFn: () =>
+          (async function* () {
+            yield { type: 'system', subtype: 'init', tools: [] };
+            yield { type: 'assistant', message: { id: 'm1', content: [{ type: 'tool_use', id: 't1', name: 'mcp__episodic-learn__search', input: {} }] } };
+            yield { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: 'FIRST-RESULT ' + 'y'.repeat(100) }] }] } };
+            yield { type: 'result', subtype: 'error_max_turns', is_error: true, num_turns: 8 };
+          })(),
+      });
+      expect(result.outcome).toBe('error');
+      expect(result.turnCapReached).toBe(true);
+      expect(result.evidence).toContain('FIRST-RESULT');
+      expect(result.evidence!.length).toBeLessThanOrEqual(30);
+    } finally {
+      if (prior === undefined) delete process.env.EPISODIC_MEMORY_LEARN_FINAL_EVIDENCE_CHARS;
+      else process.env.EPISODIC_MEMORY_LEARN_FINAL_EVIDENCE_CHARS = prior;
+    }
+  });
+
+  it('reports a turn cap that the SDK throws as an error', async () => {
+    const result = await runAgent({
+      ...baseOptions,
+      server: server(),
+      queryFn: () =>
+        (async function* () {
+          yield { type: 'system', subtype: 'init', tools: [] };
+          throw new Error('Claude Code returned an error result: Reached maximum number of turns (8)');
+        })(),
+    });
+    expect(result.outcome).toBe('error');
+    expect(result.turnCapReached).toBe(true);
+  });
+
+  it('offers no tool server and no allowed tool to a no-tools call', () => {
+    const options = buildAgentQueryOptions({
+      server: server(),
+      allowPropose: false,
+      maxTurns: 1,
+      maxBudgetUsd: 1,
+      model: 'sonnet',
+      abortController: new AbortController(),
+      systemPrompt: 's',
+      backend: 'claude',
+      noTools: true,
+    }) as Record<string, unknown>;
+    expect(options.mcpServers).toEqual({});
+    expect(options.allowedTools).toEqual([]);
+    expect(options.tools).toEqual([]);
+  });
+
   it('tells the model to answer after the tool results of the second-to-last turn, and not before', async () => {
     const hints: Array<string | undefined> = [];
     await runAgent({

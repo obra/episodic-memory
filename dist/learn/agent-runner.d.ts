@@ -46,6 +46,8 @@ export interface BuildAgentQueryOptionsArgs {
     backend?: LearnBackend;
     /** Called after each tool result. A returned text is added to the context of the model. */
     afterToolHint?: () => string | undefined;
+    /** Offer no tool at all: no MCP server and no allowed tool. */
+    noTools?: boolean;
 }
 /**
  * The options object handed to the SDK's `query()`.
@@ -107,6 +109,8 @@ export interface AgentRunOptions {
      * Concurrent runs that share one registry share one poll. The interval of the first run applies.
      */
     pollMs?: number;
+    /** Offer no tool at all (the final answer call of the solver). */
+    noTools?: boolean;
 }
 /**
  * What one `runAgent` call returns: the final text, the trace, the cost, and the outcome.
@@ -118,6 +122,13 @@ export interface AgentRunResult {
     outcome: AttemptOutcome;
     /** The tool list from the init message: what the subprocess was actually given. */
     toolsSeen: string[];
+    /** True when the call stopped at its turn cap. */
+    turnCapReached?: boolean;
+    /**
+     * The tool result texts of the call, in order, cut to `EPISODIC_MEMORY_LEARN_FINAL_EVIDENCE_CHARS`.
+     * Kept in memory for a final no-tools call only; never stored.
+     */
+    evidence?: string;
 }
 /** The address a tool result names, or null. Text is never stored. */
 export declare function addressFromResultText(text: string): string | null;

@@ -72,6 +72,7 @@ describe('learnConfig defaults', () => {
       minGrounding: 3,
       solverMaxTurns: 8,
       toolResultMaxChars: 2000,
+      finalEvidenceChars: 6000,
       learnerMaxTurns: 30,
       maxChars: 2500,
       leafMax: 12,

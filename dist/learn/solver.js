@@ -148,6 +148,27 @@ async function grade(task, answer, judge) {
     }
 }
 /**
+ * The prompt of the final no-tools solver call: the task, the evidence that the tool calls returned,
+ * and the request for the final answer.
+ */
+export function finalAnswerPrompt(taskPrompt, evidence) {
+    return `${taskPrompt}
+
+You used all your tool turns. These are the tool results you gathered:
+
+${evidence || '(none)'}
+
+No tool is available now. Reply with your final answer in the answer format of the system prompt.`;
+}
+function sumCost(a, b) {
+    return {
+        turns: a.turns + b.turns,
+        inputTokens: a.inputTokens + b.inputTokens,
+        outputTokens: a.outputTokens + b.outputTokens,
+        usd: a.usd === null && b.usd === null ? null : (a.usd ?? 0) + (b.usd ?? 0),
+    };
+}
+/**
  * Answer and grade one task.
  *
  * The server hides exactly `task.truth.exchanges`, the sources this task was built from, and nothing else.
@@ -191,6 +212,29 @@ export async function solveTask(dbs, task, options) {
         trace = result.trace;
         cost = result.cost;
         outcome = result.outcome;
+        // A call that used all its turns without an answer gets one more request with no tools:
+        // the task and the evidence it gathered. That reply is the answer.
+        if (result.turnCapReached) {
+            settled = false;
+            options.budget?.spend(estimateUsd);
+            const final = await semaphore.run(() => runAgentFn({
+                prompt: finalAnswerPrompt(task.prompt, result.evidence ?? ''),
+                systemPrompt,
+                server,
+                allowPropose: false,
+                maxTurns: 1,
+                maxBudgetUsd: perCallCapUsd,
+                timeoutMs: options.timeoutMs,
+                model: options.model,
+                pids: options.pids,
+                noTools: true,
+            }));
+            settled = true;
+            options.budget?.charge(callCostUsd(final.cost, estimateUsd), estimateUsd);
+            text = final.text;
+            outcome = final.outcome;
+            cost = sumCost(cost, final.cost);
+        }
     }
     catch (error) {
         if (error instanceof BudgetExhausted || error instanceof LearnStop)

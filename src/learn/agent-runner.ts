@@ -81,6 +81,8 @@ export interface BuildAgentQueryOptionsArgs {
   backend?: LearnBackend;
   /** Called after each tool result. A returned text is added to the context of the model. */
   afterToolHint?: () => string | undefined;
+  /** Offer no tool at all: no MCP server and no allowed tool. */
+  noTools?: boolean;
 }
 
 /**
@@ -94,7 +96,7 @@ export interface BuildAgentQueryOptionsArgs {
 export function buildAgentQueryOptions(
   args: BuildAgentQueryOptionsArgs
 ): Record<string, unknown> {
-  const allowed = new Set(servedToolNames(args.allowPropose));
+  const allowed = new Set(args.noTools ? [] : servedToolNames(args.allowPropose));
   const backend = args.backend ?? learnConfig().backend;
 
   return {
@@ -110,8 +112,8 @@ export function buildAgentQueryOptions(
     strictMcpConfig: true,
     settingSources: [],
     persistSession: false,
-    mcpServers: { 'episodic-learn': args.server },
-    allowedTools: ['mcp__episodic-learn__*'],
+    mcpServers: args.noTools ? {} : { 'episodic-learn': args.server },
+    allowedTools: args.noTools ? [] : ['mcp__episodic-learn__*'],
     systemPrompt: args.systemPrompt,
     abortController: args.abortController,
     hooks: {
@@ -396,6 +398,8 @@ export interface AgentRunOptions {
    * Concurrent runs that share one registry share one poll. The interval of the first run applies.
    */
   pollMs?: number;
+  /** Offer no tool at all (the final answer call of the solver). */
+  noTools?: boolean;
 }
 
 /**
@@ -408,6 +412,13 @@ export interface AgentRunResult {
   outcome: AttemptOutcome;
   /** The tool list from the init message: what the subprocess was actually given. */
   toolsSeen: string[];
+  /** True when the call stopped at its turn cap. */
+  turnCapReached?: boolean;
+  /**
+   * The tool result texts of the call, in order, cut to `EPISODIC_MEMORY_LEARN_FINAL_EVIDENCE_CHARS`.
+   * Kept in memory for a final no-tools call only; never stored.
+   */
+  evidence?: string;
 }
 
 function emptyCost(): Cost {
@@ -519,6 +530,8 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
   let outcome: AttemptOutcome = 'error';
   // One model reply can arrive as several assistant messages with one message id.
   const assistantTurns = new Set<string>();
+  const evidenceParts: string[] = [];
+  let turnCapReached = false;
 
   try {
     for await (const message of queryFn({
@@ -533,6 +546,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
         systemPrompt: options.systemPrompt,
         executable,
         backend,
+        noTools: options.noTools,
         afterToolHint: () => (assistantTurns.size >= options.maxTurns - 1 ? FINAL_TURN_HINT : undefined),
       }),
     })) {
@@ -585,6 +599,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
             const resultText = resultTextOf(block);
             step.resultAddress = addressFromResultText(resultText);
             step.resultChars = resultText.length;
+            evidenceParts.push(resultText);
           }
         }
         continue;
@@ -595,6 +610,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
         cost = costFromResult(typed);
         if (typeof typed.result === 'string') text = typed.result;
         outcome = typed.is_error === true ? 'error' : 'graded';
+        if (typed.subtype === 'error_max_turns') turnCapReached = true;
       }
     }
     // A stream that ends without a result message is an error, not a grade.
@@ -609,6 +625,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       text = `Agent subprocess was killed: ${error instanceof Error ? error.message : String(error)}`;
     } else {
       outcome = 'error';
+      if (/maximum number of turns/i.test(error instanceof Error ? error.message : String(error))) turnCapReached = true;
       text = `Agent run failed: ${error instanceof Error ? error.message : String(error)}`;
     }
   } finally {
@@ -618,5 +635,6 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
 
   // A local model costs no money. The SDK still prices the tokens at a Claude list price, so the cost is set to $0.
   if (backend === 'ollama') cost = { ...cost, usd: 0 };
-  return { text, trace, cost, outcome, toolsSeen };
+  const evidence = evidenceParts.join('\n---\n').slice(0, config.finalEvidenceChars);
+  return { text, trace, cost, outcome, toolsSeen, turnCapReached, evidence };
 }

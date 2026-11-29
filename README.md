@@ -449,6 +449,7 @@ Every setting is read at call time and ignored when absent, not a positive numbe
 | `EPISODIC_MEMORY_LEARN_MIN_SAVING` | `10` | Percent by which mean turns or USD per task must fall for a bootstrap candidate to be kept |
 | `EPISODIC_MEMORY_LEARN_MIN_GROUNDING` | `3` | Distinct content tokens (4+ characters) a cited line must share with one of its cited exchanges |
 | `EPISODIC_MEMORY_LEARN_SOLVER_MAX_TURNS` | `8` | Agent turns per solver subprocess. After the tool results of the second-to-last turn, the model is told to answer on the last turn |
+| `EPISODIC_MEMORY_LEARN_FINAL_EVIDENCE_CHARS` | `6000` | Length limit of the evidence in the final solver request. A solver call that reaches its turn cap without an answer gets one more request with no tools: the task and its tool results. That reply is the answer |
 | `EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS` | `2000` | Length limit of one learn tool result. A longer result is cut, with one line that states how much was cut |
 | `EPISODIC_MEMORY_LEARN_LEARNER_MAX_TURNS` | `30` | Agent turns per learner subprocess |
 | `EPISODIC_MEMORY_LEARN_MAX_CHARS` | `2500` | Size budget of the injected learned-hints block |

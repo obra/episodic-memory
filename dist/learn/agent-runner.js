@@ -45,7 +45,7 @@ export const DISALLOWED_TOOLS = [
  * That rule also covers a same-named tool from another server.
  */
 export function buildAgentQueryOptions(args) {
-    const allowed = new Set(servedToolNames(args.allowPropose));
+    const allowed = new Set(args.noTools ? [] : servedToolNames(args.allowPropose));
     const backend = args.backend ?? learnConfig().backend;
     return {
         ...(args.executable ?? {}),
@@ -60,8 +60,8 @@ export function buildAgentQueryOptions(args) {
         strictMcpConfig: true,
         settingSources: [],
         persistSession: false,
-        mcpServers: { 'episodic-learn': args.server },
-        allowedTools: ['mcp__episodic-learn__*'],
+        mcpServers: args.noTools ? {} : { 'episodic-learn': args.server },
+        allowedTools: args.noTools ? [] : ['mcp__episodic-learn__*'],
         systemPrompt: args.systemPrompt,
         abortController: args.abortController,
         hooks: {
@@ -380,6 +380,8 @@ export async function runAgent(options) {
     let outcome = 'error';
     // One model reply can arrive as several assistant messages with one message id.
     const assistantTurns = new Set();
+    const evidenceParts = [];
+    let turnCapReached = false;
     try {
         for await (const message of queryFn({
             prompt: options.prompt,
@@ -393,6 +395,7 @@ export async function runAgent(options) {
                 systemPrompt: options.systemPrompt,
                 executable,
                 backend,
+                noTools: options.noTools,
                 afterToolHint: () => (assistantTurns.size >= options.maxTurns - 1 ? FINAL_TURN_HINT : undefined),
             }),
         })) {
@@ -444,6 +447,7 @@ export async function runAgent(options) {
                         const resultText = resultTextOf(block);
                         step.resultAddress = addressFromResultText(resultText);
                         step.resultChars = resultText.length;
+                        evidenceParts.push(resultText);
                     }
                 }
                 continue;
@@ -455,6 +459,8 @@ export async function runAgent(options) {
                 if (typeof typed.result === 'string')
                     text = typed.result;
                 outcome = typed.is_error === true ? 'error' : 'graded';
+                if (typed.subtype === 'error_max_turns')
+                    turnCapReached = true;
             }
         }
         // A stream that ends without a result message is an error, not a grade.
@@ -474,6 +480,8 @@ export async function runAgent(options) {
         }
         else {
             outcome = 'error';
+            if (/maximum number of turns/i.test(error instanceof Error ? error.message : String(error)))
+                turnCapReached = true;
             text = `Agent run failed: ${error instanceof Error ? error.message : String(error)}`;
         }
     }
@@ -484,5 +492,6 @@ export async function runAgent(options) {
     // A local model costs no money. The SDK still prices the tokens at a Claude list price, so the cost is set to $0.
     if (backend === 'ollama')
         cost = { ...cost, usd: 0 };
-    return { text, trace, cost, outcome, toolsSeen };
+    const evidence = evidenceParts.join('\n---\n').slice(0, config.finalEvidenceChars);
+    return { text, trace, cost, outcome, toolsSeen, turnCapReached, evidence };
 }

@@ -52,6 +52,8 @@ export interface LearnConfig {
   solverMaxTurns: number;
   /** The length limit of one learn tool result in characters (EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS). */
   toolResultMaxChars: number;
+  /** The length limit of the evidence that the final no-tools solver call sees (EPISODIC_MEMORY_LEARN_FINAL_EVIDENCE_CHARS). */
+  finalEvidenceChars: number;
   learnerMaxTurns: number;
   maxChars: number;
   leafMax: number;
@@ -154,6 +156,7 @@ export function learnConfig(): LearnConfig {
     minGrounding: count('MIN_GROUNDING', 3),
     solverMaxTurns: count('SOLVER_MAX_TURNS', 8),
     toolResultMaxChars: count('TOOL_RESULT_MAX_CHARS', 2000),
+    finalEvidenceChars: count('FINAL_EVIDENCE_CHARS', 6000),
     learnerMaxTurns: count('LEARNER_MAX_TURNS', 30),
     maxChars: count('MAX_CHARS', 2500),
     leafMax: count('LEAF_MAX', 12),
