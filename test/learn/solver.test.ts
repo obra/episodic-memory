@@ -330,6 +330,31 @@ describe('solveTask', () => {
     });
     expect(registry).toBe(pids);
   });
+
+  it('takes the solver turn cap from EPISODIC_MEMORY_LEARN_SOLVER_MAX_TURNS when the caller gives none', async () => {
+    const t = await task();
+    const snapshotId = await createSnapshot(learning, t.runId, [activeId]);
+    const agent = fakeAgent(`path: ${ARCHIVE}\nlines: 4-8\nproject: proj-a`);
+    const prior = process.env.EPISODIC_MEMORY_LEARN_SOLVER_MAX_TURNS;
+    process.env.EPISODIC_MEMORY_LEARN_SOLVER_MAX_TURNS = '5';
+    let maxTurns: number | undefined;
+    try {
+      await solveTask(dbs, t, {
+        snapshotId,
+        runId: t.runId,
+        role: 'solve',
+        runAgent: (async (options: any) => {
+          maxTurns = options.maxTurns;
+          return agent.fn(options);
+        }) as any,
+        ...deps(),
+      });
+    } finally {
+      if (prior === undefined) delete process.env.EPISODIC_MEMORY_LEARN_SOLVER_MAX_TURNS;
+      else process.env.EPISODIC_MEMORY_LEARN_SOLVER_MAX_TURNS = prior;
+    }
+    expect(maxTurns).toBe(5);
+  });
 });
 
 describe('CallBudget', () => {

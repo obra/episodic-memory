@@ -50,6 +50,8 @@ export interface LearnConfig {
   minSavingPct: number;
   minGrounding: number;
   solverMaxTurns: number;
+  /** The length limit of one learn tool result in characters (EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS). */
+  toolResultMaxChars: number;
   learnerMaxTurns: number;
   maxChars: number;
   leafMax: number;
@@ -150,7 +152,8 @@ export function learnConfig(): LearnConfig {
     rounds: count('ROUNDS', 3),
     minSavingPct: count('MIN_SAVING', 10),
     minGrounding: count('MIN_GROUNDING', 3),
-    solverMaxTurns: count('SOLVER_MAX_TURNS', 12),
+    solverMaxTurns: count('SOLVER_MAX_TURNS', 8),
+    toolResultMaxChars: count('TOOL_RESULT_MAX_CHARS', 2000),
     learnerMaxTurns: count('LEARNER_MAX_TURNS', 30),
     maxChars: count('MAX_CHARS', 2500),
     leafMax: count('LEAF_MAX', 12),

@@ -35,6 +35,11 @@ export interface LearnToolServerOptions {
     onPropose?: (proposal: ProposedEntry) => void;
 }
 /**
+ * `text` cut to `maxChars` characters, with one line that states how much was cut.
+ * Every tool result stays in the prompt of every later turn, so a long result costs again on each turn.
+ */
+export declare function boundToolText(text: string, maxChars: number): string;
+/**
  * Build the server.
  *
  * `tool()` takes a raw Zod shape (`{ query: z.string() }`), not a `z.object`.

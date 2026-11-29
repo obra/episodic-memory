@@ -12,6 +12,7 @@
 import { z } from 'zod';
 import { createSdkMcpServer, tool, } from '@anthropic-ai/claude-agent-sdk';
 import { learnDigest, learnRead, learnSearch, learnSkills, } from './learn-handlers.js';
+import { learnConfig } from './learn-config.js';
 /** The name of the in-process MCP server. The tool names below include the server name, as `mcp__episodic-learn__`. */
 export const SERVER_NAME = 'episodic-learn';
 /** The four tools every agent gets, fully qualified as an SDK `allowedTools` entry. */
@@ -29,13 +30,23 @@ export function servedToolNames(allowPropose) {
 }
 /** What the server says when a caller hands over a proposal, or drops one, without writing. */
 export const PROPOSAL_RECEIVED_MESSAGE = 'Proposal received. The orchestrator validates it; nothing was written by this tool.';
-/** A successful MCP tool result. */
-function ok(text) {
-    return { content: [{ type: 'text', text }] };
+/**
+ * `text` cut to `maxChars` characters, with one line that states how much was cut.
+ * Every tool result stays in the prompt of every later turn, so a long result costs again on each turn.
+ */
+export function boundToolText(text, maxChars) {
+    if (text.length <= maxChars)
+        return text;
+    return `${text.slice(0, maxChars)}
+[result cut: ${maxChars} of ${text.length} characters shown]`;
 }
-/** A failed MCP tool result. Errors are text, not thrown, so the model can react. */
+/** A successful MCP tool result, bounded to `EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS`. */
+function ok(text) {
+    return { content: [{ type: 'text', text: boundToolText(text, learnConfig().toolResultMaxChars) }] };
+}
+/** A failed MCP tool result, bounded the same way. Errors are text, not thrown, so the model can react. */
 function fail(text) {
-    return { content: [{ type: 'text', text }], isError: true };
+    return { content: [{ type: 'text', text: boundToolText(text, learnConfig().toolResultMaxChars) }], isError: true };
 }
 function errorText(error) {
     return `Error: ${error instanceof Error ? error.message : String(error)}`;

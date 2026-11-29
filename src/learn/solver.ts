@@ -22,6 +22,7 @@ import { gradeLocate, gradeMulti, gradeRecall, gradeWhen, parseSolverAnswer } fr
 import { getEntry, getSnapshot } from './knowledge-db.js';
 import { insertAttempt, type LearningTask } from './learning-db.js';
 import { globalAgentSemaphore } from './semaphore.js';
+import { learnConfig } from './learn-config.js';
 import type {
   AttemptOutcome,
   AttemptRow,
@@ -241,7 +242,7 @@ export async function solveTask(
         systemPrompt,
         server,
         allowPropose: false,
-        maxTurns: options.maxTurns ?? 12,
+        maxTurns: options.maxTurns ?? learnConfig().solverMaxTurns,
         maxBudgetUsd: perCallCapUsd,
         timeoutMs: options.timeoutMs,
         model: options.model,

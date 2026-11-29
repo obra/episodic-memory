@@ -68,7 +68,7 @@ describe('buildLearnToolServer', () => {
   });
 
   it('adds propose_entry only when allowPropose is true', () => {
-    const server = buildLearnToolServer({ ...ctx, allowPropose: true, onPropose: () => {} });
+    const server = buildLearnToolServer({ project: 'proj-a', hideExchangeIds: [], allowPropose: true, onPropose: () => {} });
     expect(registeredToolNames(server)).toEqual([
       'digest',
       'propose_entry',
@@ -178,5 +178,32 @@ describe('buildLearnToolServer', () => {
     const search = handlerFor(server, 'search');
     const result = await search({ query: 'nothing-matches-this-at-all', mode: 'text', limit: 5 });
     expect(textOf(result)).toMatch(/No results found|Error/);
+  });
+});
+
+describe('boundToolText', () => {
+  it('keeps a short result whole', async () => {
+    const { boundToolText } = await import('../../src/learn/sdk-tools.js');
+    expect(boundToolText('abc', 2000)).toBe('abc');
+  });
+
+  it('cuts a long result to the limit and says how much it cut', async () => {
+    const { boundToolText } = await import('../../src/learn/sdk-tools.js');
+    const out = boundToolText('x'.repeat(5000), 2000);
+    expect(out.startsWith('x'.repeat(2000))).toBe(true);
+    expect(out.slice(2000)).toBe('\n[result cut: 2000 of 5000 characters shown]');
+  });
+
+  it('bounds every tool result to EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS', async () => {
+    const prior = process.env.EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS;
+    process.env.EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS = '10';
+    try {
+      const server = buildLearnToolServer({ project: 'proj-a', hideExchangeIds: [], allowPropose: true, onPropose: () => {} });
+      const result = await handlerFor(server, 'propose_entry')({ kind: 'nonsense' });
+      expect(textOf(result).split('\n[result cut:')[0].length).toBeLessThanOrEqual(10);
+    } finally {
+      if (prior === undefined) delete process.env.EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS;
+      else process.env.EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS = prior;
+    }
   });
 });

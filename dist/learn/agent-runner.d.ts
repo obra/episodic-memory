@@ -44,6 +44,8 @@ export interface BuildAgentQueryOptionsArgs {
     };
     /** The model backend. The default is the configured `EPISODIC_MEMORY_LEARN_BACKEND`. */
     backend?: LearnBackend;
+    /** Called after each tool result. A returned text is added to the context of the model. */
+    afterToolHint?: () => string | undefined;
 }
 /**
  * The options object handed to the SDK's `query()`.

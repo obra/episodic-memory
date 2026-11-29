@@ -45,6 +45,8 @@ export interface LearnConfig {
     minSavingPct: number;
     minGrounding: number;
     solverMaxTurns: number;
+    /** The length limit of one learn tool result in characters (EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS). */
+    toolResultMaxChars: number;
     learnerMaxTurns: number;
     maxChars: number;
     leafMax: number;

@@ -19,6 +19,8 @@ import { query as sdkQuery, } from '@anthropic-ai/claude-agent-sdk';
 import { getApiEnv } from '../summarizer.js';
 import { claudeExecutableOption } from '../claude-bin.js';
 import { learnConfig } from './learn-config.js';
+/** Added after the tool results of the second-to-last turn, so the last turn is an answer and not a tool call. */
+const FINAL_TURN_HINT = 'This is your last turn. Do not call a tool. Reply now with your final answer.';
 import { announceBackend, assertGpuFree, assertNotRefused, recordRefusal, isApiKeySource, learnAgentEnv, learnAgentModel, LearnStop, } from './agent-backend.js';
 import { servedToolNames } from './sdk-tools.js';
 /** The tool names an isolated agent may never reach. */
@@ -62,6 +64,18 @@ export function buildAgentQueryOptions(args) {
         allowedTools: ['mcp__episodic-learn__*'],
         systemPrompt: args.systemPrompt,
         abortController: args.abortController,
+        hooks: {
+            PostToolUse: [
+                {
+                    hooks: [
+                        async () => {
+                            const hint = args.afterToolHint?.();
+                            return hint ? { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: hint } } : {};
+                        },
+                    ],
+                },
+            ],
+        },
         canUseTool: async (toolName) => allowed.has(toolName)
             ? { behavior: 'allow' }
             : {
@@ -364,6 +378,8 @@ export async function runAgent(options) {
     let cost = emptyCost();
     let text = '';
     let outcome = 'error';
+    // One model reply can arrive as several assistant messages with one message id.
+    const assistantTurns = new Set();
     try {
         for await (const message of queryFn({
             prompt: options.prompt,
@@ -377,6 +393,7 @@ export async function runAgent(options) {
                 systemPrompt: options.systemPrompt,
                 executable,
                 backend,
+                afterToolHint: () => (assistantTurns.size >= options.maxTurns - 1 ? FINAL_TURN_HINT : undefined),
             }),
         })) {
             // A live SDK call throws on abort; an injected stream may not, so the
@@ -396,6 +413,7 @@ export async function runAgent(options) {
                 continue;
             }
             if (typed?.type === 'assistant') {
+                assistantTurns.add(String(typed?.message?.id ?? assistantTurns.size));
                 const blocks = typed?.message?.content;
                 if (Array.isArray(blocks)) {
                     for (const block of blocks) {

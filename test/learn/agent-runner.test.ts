@@ -299,6 +299,31 @@ describe('runAgent', () => {
     expect(result.text).toMatch(/timed out/i);
   });
 
+  it('tells the model to answer after the tool results of the second-to-last turn, and not before', async () => {
+    const hints: Array<string | undefined> = [];
+    await runAgent({
+      ...baseOptions,
+      maxTurns: 3,
+      server: server(),
+      queryFn: ({ options }) =>
+        (async function* () {
+          const hook = (options as any).hooks.PostToolUse[0].hooks[0];
+          yield { type: 'system', subtype: 'init', tools: [] };
+          for (let turn = 1; turn <= 2; turn++) {
+            yield {
+              type: 'assistant',
+              message: { id: `m${turn}`, content: [{ type: 'tool_use', id: `t${turn}`, name: 'mcp__episodic-learn__search', input: {} }] },
+            };
+            const out = await hook({ hook_event_name: 'PostToolUse' }, `t${turn}`, { signal: new AbortController().signal });
+            hints.push(out?.hookSpecificOutput?.additionalContext);
+          }
+          yield { type: 'result', subtype: 'success', is_error: false, result: 'done', num_turns: 3 };
+        })(),
+    });
+    expect(hints[0]).toBeUndefined();
+    expect(hints[1]).toBe('This is your last turn. Do not call a tool. Reply now with your final answer.');
+  });
+
   it('takes the timeout from EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS when the caller gives none', async () => {
     const prior = process.env.EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS;
     process.env.EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS = '20';

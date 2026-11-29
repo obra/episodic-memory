@@ -26,6 +26,7 @@ import {
   type LearnContext,
 } from './learn-handlers.js';
 import type { ProposedEntry } from './types.js';
+import { learnConfig } from './learn-config.js';
 
 /** The name of the in-process MCP server. The tool names below include the server name, as `mcp__episodic-learn__`. */
 export const SERVER_NAME = 'episodic-learn';
@@ -64,14 +65,24 @@ export interface LearnToolServerOptions {
   onPropose?: (proposal: ProposedEntry) => void;
 }
 
-/** A successful MCP tool result. */
-function ok(text: string): { content: Array<{ type: 'text'; text: string }> } {
-  return { content: [{ type: 'text', text }] };
+/**
+ * `text` cut to `maxChars` characters, with one line that states how much was cut.
+ * Every tool result stays in the prompt of every later turn, so a long result costs again on each turn.
+ */
+export function boundToolText(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  return `${text.slice(0, maxChars)}
+[result cut: ${maxChars} of ${text.length} characters shown]`;
 }
 
-/** A failed MCP tool result. Errors are text, not thrown, so the model can react. */
+/** A successful MCP tool result, bounded to `EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS`. */
+function ok(text: string): { content: Array<{ type: 'text'; text: string }> } {
+  return { content: [{ type: 'text', text: boundToolText(text, learnConfig().toolResultMaxChars) }] };
+}
+
+/** A failed MCP tool result, bounded the same way. Errors are text, not thrown, so the model can react. */
 function fail(text: string): { content: Array<{ type: 'text'; text: string }>; isError: true } {
-  return { content: [{ type: 'text', text }], isError: true };
+  return { content: [{ type: 'text', text: boundToolText(text, learnConfig().toolResultMaxChars) }], isError: true };
 }
 
 function errorText(error: unknown): string {

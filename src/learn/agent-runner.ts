@@ -24,6 +24,9 @@ import {
 import { getApiEnv } from '../summarizer.js';
 import { claudeExecutableOption } from '../claude-bin.js';
 import { learnConfig, type LearnBackend } from './learn-config.js';
+
+/** Added after the tool results of the second-to-last turn, so the last turn is an answer and not a tool call. */
+const FINAL_TURN_HINT = 'This is your last turn. Do not call a tool. Reply now with your final answer.';
 import {
   announceBackend,
   assertGpuFree,
@@ -76,6 +79,8 @@ export interface BuildAgentQueryOptionsArgs {
   executable?: { pathToClaudeCodeExecutable?: string };
   /** The model backend. The default is the configured `EPISODIC_MEMORY_LEARN_BACKEND`. */
   backend?: LearnBackend;
+  /** Called after each tool result. A returned text is added to the context of the model. */
+  afterToolHint?: () => string | undefined;
 }
 
 /**
@@ -109,6 +114,18 @@ export function buildAgentQueryOptions(
     allowedTools: ['mcp__episodic-learn__*'],
     systemPrompt: args.systemPrompt,
     abortController: args.abortController,
+    hooks: {
+      PostToolUse: [
+        {
+          hooks: [
+            async () => {
+              const hint = args.afterToolHint?.();
+              return hint ? { hookSpecificOutput: { hookEventName: 'PostToolUse' as const, additionalContext: hint } } : {};
+            },
+          ],
+        },
+      ],
+    },
     canUseTool: async (toolName: string) =>
       allowed.has(toolName)
         ? { behavior: 'allow' as const }
@@ -500,6 +517,8 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
   let cost = emptyCost();
   let text = '';
   let outcome: AttemptOutcome = 'error';
+  // One model reply can arrive as several assistant messages with one message id.
+  const assistantTurns = new Set<string>();
 
   try {
     for await (const message of queryFn({
@@ -514,6 +533,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
         systemPrompt: options.systemPrompt,
         executable,
         backend,
+        afterToolHint: () => (assistantTurns.size >= options.maxTurns - 1 ? FINAL_TURN_HINT : undefined),
       }),
     })) {
       // A live SDK call throws on abort; an injected stream may not, so the
@@ -536,6 +556,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       }
 
       if (typed?.type === 'assistant') {
+        assistantTurns.add(String(typed?.message?.id ?? assistantTurns.size));
         const blocks = typed?.message?.content;
         if (Array.isArray(blocks)) {
           for (const block of blocks) {
