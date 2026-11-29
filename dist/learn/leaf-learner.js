@@ -313,7 +313,6 @@ export async function runLeafLearner(dbs, options) {
                 allowPropose: true,
                 maxTurns: config.learnerMaxTurns,
                 maxBudgetUsd: perCallCapUsd,
-                timeoutMs: 300_000,
                 model,
                 pids,
             }));

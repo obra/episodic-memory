@@ -82,7 +82,10 @@ export function learnConfig() {
         heldOutMaxUsd: amount('HELDOUT_MAX_USD', maxUsd),
         maxMinutes: count('MAX_MINUTES', 60),
         maxTasks: count('MAX_TASKS', 120),
-        concurrency: count('CONCURRENCY', 3),
+        // One local model serves one call at a time, so parallel slots only queue; a local turn
+        // re-reads its whole prompt, so one call needs minutes where the hosted model needs seconds.
+        concurrency: count('CONCURRENCY', backend === 'ollama' ? 1 : 3),
+        agentTimeoutMs: count('AGENT_TIMEOUT_MS', backend === 'ollama' ? 1_800_000 : 300_000),
         rounds: count('ROUNDS', 3),
         minSavingPct: count('MIN_SAVING', 10),
         minGrounding: count('MIN_GROUNDING', 3),

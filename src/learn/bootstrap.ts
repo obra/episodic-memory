@@ -462,7 +462,6 @@ export async function runBootstrap(
               allowPropose: true,
               maxTurns: config.learnerMaxTurns,
               maxBudgetUsd: perCallCapUsd,
-              timeoutMs: 300_000,
               model,
               pids: options.pids,
             })

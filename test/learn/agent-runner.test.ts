@@ -299,6 +299,29 @@ describe('runAgent', () => {
     expect(result.text).toMatch(/timed out/i);
   });
 
+  it('takes the timeout from EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS when the caller gives none', async () => {
+    const prior = process.env.EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS;
+    process.env.EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS = '20';
+    try {
+      const { timeoutMs: _omit, ...rest } = baseOptions;
+      const result = await runAgent({
+        ...rest,
+        server: server(),
+        queryFn: () =>
+          (async function* () {
+            yield { type: 'system', subtype: 'init', tools: [] };
+            await new Promise(resolve => setTimeout(resolve, 200));
+            yield { type: 'result', is_error: false, result: 'late' };
+          })(),
+      });
+      expect(result.outcome).toBe('aborted');
+      expect(result.text).toBe('Agent run timed out after 20ms.');
+    } finally {
+      if (prior === undefined) delete process.env.EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS;
+      else process.env.EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS = prior;
+    }
+  });
+
   it('sees exactly the served tools, and nothing else', async () => {
     const result = await runAgent({ ...baseOptions, server: server(), queryFn: () => fakeStream() });
     // The init message reports the fully qualified names; compare as a set so

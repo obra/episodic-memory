@@ -39,6 +39,8 @@ export interface LearnConfig {
     maxMinutes: number;
     maxTasks: number;
     concurrency: number;
+    /** The time limit of one agent call in milliseconds (EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS). */
+    agentTimeoutMs: number;
     rounds: number;
     minSavingPct: number;
     minGrounding: number;

@@ -65,7 +65,8 @@ describe('learnConfig defaults', () => {
       heldOutMaxUsd: 5,
       maxMinutes: 60,
       maxTasks: 120,
-      concurrency: 3,
+      concurrency: 1,
+      agentTimeoutMs: 1_800_000,
       rounds: 3,
       minSavingPct: 10,
       minGrounding: 3,
@@ -142,6 +143,19 @@ describe('learnConfig parsing', () => {
   it('ignores a fractional value for a count', () => {
     process.env.EPISODIC_MEMORY_LEARN_MAX_TASKS = '2.5';
     expect(learnConfig().maxTasks).toBe(120);
+  });
+
+  it('sizes concurrency and the agent timeout for the backend: one slot and 30 min for ollama, 3 and 5 min for claude', () => {
+    expect(learnConfig()).toMatchObject({ backend: 'ollama', concurrency: 1, agentTimeoutMs: 1_800_000 });
+    process.env.EPISODIC_MEMORY_LEARN_BACKEND = 'claude';
+    expect(learnConfig()).toMatchObject({ backend: 'claude', concurrency: 3, agentTimeoutMs: 300_000 });
+  });
+
+  it('reads the agent timeout from EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS on either backend', () => {
+    process.env.EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS = '600000';
+    expect(learnConfig().agentTimeoutMs).toBe(600_000);
+    process.env.EPISODIC_MEMORY_LEARN_BACKEND = 'claude';
+    expect(learnConfig().agentTimeoutMs).toBe(600_000);
   });
 
   it('gives the held-out evaluation its own USD cap, by default the training cap', () => {

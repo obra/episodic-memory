@@ -442,7 +442,8 @@ Every setting is read at call time and ignored when absent, not a positive numbe
 | `EPISODIC_MEMORY_LEARN_HELDOUT_MAX_USD` | `EPISODIC_MEMORY_LEARN_MAX_USD` | USD cap of the final held-out measurement, enforced the same way. The report prints the held-out spend on its own line |
 | `EPISODIC_MEMORY_LEARN_MAX_MINUTES` | `60` | Wall-clock a real run is expected to fit. Not a hard stop. A live run refreshes its lock, so the 2-hour stale timeout of the lock reclaims only the lock of a stopped run |
 | `EPISODIC_MEMORY_LEARN_MAX_TASKS` | `120` | Tasks kept when generating a practice set |
-| `EPISODIC_MEMORY_LEARN_CONCURRENCY` | `3` | One global subprocess semaphore shared by every level, so depth never multiplies processes |
+| `EPISODIC_MEMORY_LEARN_CONCURRENCY` | `1` (ollama), `3` (claude) | One global subprocess semaphore shared by every level, so depth never multiplies processes. One local model serves one call at a time, so more slots only queue |
+| `EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS` | `1800000` (ollama), `300000` (claude) | Time limit of one agent call. A local turn re-reads its whole prompt, so one local call needs minutes |
 | `EPISODIC_MEMORY_LEARN_ROUNDS` | `3` | Learner rounds per leaf before the loop gives up |
 | `EPISODIC_MEMORY_LEARN_MIN_SAVING` | `10` | Percent by which mean turns or USD per task must fall for a bootstrap candidate to be kept |
 | `EPISODIC_MEMORY_LEARN_MIN_GROUNDING` | `3` | Distinct content tokens (4+ characters) a cited line must share with one of its cited exchanges |

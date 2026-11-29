@@ -90,13 +90,16 @@ export function buildAgentQueryOptions(
   args: BuildAgentQueryOptionsArgs
 ): Record<string, unknown> {
   const allowed = new Set(servedToolNames(args.allowPropose));
+  const backend = args.backend ?? learnConfig().backend;
 
   return {
     ...(args.executable ?? {}),
     model: args.model,
     maxTurns: args.maxTurns,
-    maxBudgetUsd: args.maxBudgetUsd,
-    env: learnAgentEnv(getApiEnv() ?? {}, args.backend ?? learnConfig().backend),
+    // The SDK prices every token at the Claude list price. A local call costs $0, so a USD cap there
+    // only stops a long local call part-way (measured: "Reached maximum budget ($1)" at 18 turns).
+    ...(backend === 'ollama' ? {} : { maxBudgetUsd: args.maxBudgetUsd }),
+    env: learnAgentEnv(getApiEnv() ?? {}, backend),
     tools: [],
     disallowedTools: [...DISALLOWED_TOOLS],
     strictMcpConfig: true,
@@ -361,7 +364,8 @@ export interface AgentRunOptions {
   allowPropose: boolean;
   maxTurns: number;
   maxBudgetUsd: number;
-  timeoutMs: number;
+  /** Milliseconds before the call aborts. The default is `EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS`. */
+  timeoutMs?: number;
   model: string;
   pids?: PidRegistry;
   /** The executable option. The default is `claudeExecutableOption()`, which can throw `ClaudeBinError`. */
@@ -388,8 +392,6 @@ export interface AgentRunResult {
   /** The tool list from the init message: what the subprocess was actually given. */
   toolsSeen: string[];
 }
-
-const DEFAULT_TIMEOUT_MS = 300_000;
 
 function emptyCost(): Cost {
   return { turns: 0, inputTokens: 0, outputTokens: 0, usd: null };
@@ -468,11 +470,11 @@ export function looksKilled(error: unknown): boolean {
  */
 export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult> {
   const queryFn = options.queryFn ?? (sdkQuery as AgentRunOptions['queryFn'] as any);
-  const timeoutMs = options.timeoutMs > 0 ? options.timeoutMs : DEFAULT_TIMEOUT_MS;
   // Resolve the executable before the tracker starts, so a ClaudeBinError leaves nothing running.
   const executable = options.executable ?? claudeExecutableOption();
   const config = learnConfig();
   const backend = config.backend;
+  const timeoutMs = options.timeoutMs !== undefined && options.timeoutMs > 0 ? options.timeoutMs : config.agentTimeoutMs;
   // A missing local model or a held GPU reservation stops the run before any call is sent.
   const model = learnAgentModel(backend, config.ollamaModel, options.model);
   assertGpuFree(backend);

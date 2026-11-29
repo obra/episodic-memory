@@ -243,7 +243,7 @@ export async function solveTask(
         allowPropose: false,
         maxTurns: options.maxTurns ?? 12,
         maxBudgetUsd: perCallCapUsd,
-        timeoutMs: options.timeoutMs ?? 300_000,
+        timeoutMs: options.timeoutMs,
         model: options.model,
         pids: options.pids,
       })

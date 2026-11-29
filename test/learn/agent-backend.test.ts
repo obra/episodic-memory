@@ -132,6 +132,22 @@ describe('learnAgentEnv', () => {
     expect(options.env.ANTHROPIC_AUTH_TOKEN).toBeUndefined();
     expect(process.env.ANTHROPIC_API_KEY).toBe(DUMMY);
   });
+
+  it('sends no SDK USD cap on the ollama backend, where the SDK prices free local tokens at the list price', () => {
+    const args = {
+      server: server(),
+      allowPropose: false,
+      maxTurns: 1,
+      maxBudgetUsd: 1,
+      model: 'qwen3.8:27b',
+      abortController: new AbortController(),
+      systemPrompt: 's',
+    };
+    const local = buildAgentQueryOptions({ ...args, backend: 'ollama' }) as Record<string, unknown>;
+    expect('maxBudgetUsd' in local).toBe(false);
+    const hosted = buildAgentQueryOptions({ ...args, backend: 'claude' }) as Record<string, unknown>;
+    expect(hosted.maxBudgetUsd).toBe(1);
+  });
 });
 
 describe('billing guard', () => {

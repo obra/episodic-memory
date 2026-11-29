@@ -295,7 +295,6 @@ export async function runBootstrap(dbs, options) {
                     allowPropose: true,
                     maxTurns: config.learnerMaxTurns,
                     maxBudgetUsd: perCallCapUsd,
-                    timeoutMs: 300_000,
                     model,
                     pids: options.pids,
                 }));

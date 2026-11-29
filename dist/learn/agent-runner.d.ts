@@ -85,7 +85,8 @@ export interface AgentRunOptions {
     allowPropose: boolean;
     maxTurns: number;
     maxBudgetUsd: number;
-    timeoutMs: number;
+    /** Milliseconds before the call aborts. The default is `EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS`. */
+    timeoutMs?: number;
     model: string;
     pids?: PidRegistry;
     /** The executable option. The default is `claudeExecutableOption()`, which can throw `ClaudeBinError`. */
