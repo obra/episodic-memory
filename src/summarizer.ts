@@ -16,7 +16,14 @@ import { summarizerBackend, callOllama, GpuReservedError, ollamaModelName, ollam
 import { ClaudeBinError, claudeExecutableOption } from './claude-bin.js';
 import { ClaudeAuthError, deferralDetail, isClaudeAuthFailure } from './deferral.js';
 import { redactSecrets } from './redact.js';
-import { isApiKeySource, withoutCredentials } from './credential-env.js';
+import { apiTokenWarning, isApiKeySource, withoutCredentials } from './credential-env.js';
+
+let apiTokenWarned = false;
+
+/** Test seam: lets the next `getApiEnv` call write the API token warning again. */
+export function resetApiTokenWarningForTest(): void {
+  apiTokenWarned = false;
+}
 
 /** The command that runs one Codex summarization. buildCodexSummarizerCommand creates it. */
 export interface CodexSummarizerCommand {
@@ -69,6 +76,13 @@ export function getApiEnv(): Record<string, string | undefined> | undefined {
         `episodic-memory: ignoring EPISODIC_MEMORY_API_BASE_URL: ${check.reason}`
       );
     }
+  }
+
+  // The explicit token opt-in bills the API key: say so once per process, by name and never by value.
+  const tokenWarning = apiTokenWarning(process.env);
+  if (tokenWarning && !apiTokenWarned) {
+    apiTokenWarned = true;
+    console.error(`episodic-memory: ${tokenWarning}`);
   }
 
   // Always include the reentrancy guard so the SDK-spawned Claude subprocess

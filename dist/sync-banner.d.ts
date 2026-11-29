@@ -25,3 +25,11 @@ export declare function syncHeadline(totals: SyncHeadlineTotals): string[];
  * @param pending - The number of conversations that still need a summary.
  */
 export declare function outageWarningLine(host: string | null, pending: number): string | null;
+/**
+ * The report lines of a sync run that uses the explicit token opt-in: one warn line, or none.
+ * A run that skips the summaries starts no SDK subprocess, so it uses no token and reports none.
+ *
+ * @param env - The environment of the run.
+ * @param skipSummaries - True when the run skips the summaries.
+ */
+export declare function apiTokenReportLines(env: Record<string, string | undefined>, skipSummaries: boolean): string[];

@@ -1,4 +1,5 @@
-// Dependency-free, so sync-cli can use it and a test can import it without the native stack.
+// Dependency-free (credential-env.ts imports nothing), so sync-cli can use it and a test can import it without the native stack.
+import { apiTokenWarning } from './credential-env.js';
 
 /**
  * The counts that `syncHeadline` reads from one finished sync run.
@@ -48,4 +49,17 @@ export function syncHeadline(totals: SyncHeadlineTotals): string[] {
 export function outageWarningLine(host: string | null, pending: number): string | null {
   if (!host) return null;
   return `sync deferred summaries: Ollama endpoint ${host} is unavailable; ${pending} conversation(s) stay queued`;
+}
+
+/**
+ * The report lines of a sync run that uses the explicit token opt-in: one warn line, or none.
+ * A run that skips the summaries starts no SDK subprocess, so it uses no token and reports none.
+ *
+ * @param env - The environment of the run.
+ * @param skipSummaries - True when the run skips the summaries.
+ */
+export function apiTokenReportLines(env: Record<string, string | undefined>, skipSummaries: boolean): string[] {
+  if (skipSummaries) return [];
+  const warn = apiTokenWarning(env);
+  return warn ? [warn] : [];
 }

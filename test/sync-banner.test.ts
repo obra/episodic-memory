@@ -64,3 +64,21 @@ describe('outageWarningLine', () => {
     expect(outageWarningLine(ollamaOutageHost(''), 3)).toBeNull();
   });
 });
+
+describe('apiTokenReportLines', () => {
+  const DUMMY = 'test-not-a-key';
+
+  it('reports the API token opt-in in the run report, by name and never by value', async () => {
+    const { apiTokenReportLines } = await import('../src/sync-banner.js');
+    const lines = apiTokenReportLines({ EPISODIC_MEMORY_API_TOKEN: DUMMY }, false);
+    expect(lines).toEqual(['WARN: EPISODIC_MEMORY_API_TOKEN is set, so this run bills the Anthropic API key']);
+    expect(lines.join('\n')).not.toContain(DUMMY);
+  });
+
+  it('reports nothing when the token is absent or empty, or when the run skips the summaries', async () => {
+    const { apiTokenReportLines } = await import('../src/sync-banner.js');
+    expect(apiTokenReportLines({}, false)).toEqual([]);
+    expect(apiTokenReportLines({ EPISODIC_MEMORY_API_TOKEN: '' }, false)).toEqual([]);
+    expect(apiTokenReportLines({ EPISODIC_MEMORY_API_TOKEN: DUMMY }, true)).toEqual([]);
+  });
+});

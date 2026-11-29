@@ -16,3 +16,8 @@ export declare const STRIPPED_CREDENTIAL_ENV: readonly string[];
 export declare function withoutCredentials(env: Record<string, string | undefined>): Record<string, string | undefined>;
 /** True when an SDK init `apiKeySource` value means that the subprocess would bill an API key. */
 export declare function isApiKeySource(source: unknown): boolean;
+/**
+ * The warn line of a run that uses the explicit token opt-in `EPISODIC_MEMORY_API_TOKEN`.
+ * The line names the variable and never its value. Returns null when the variable is absent or empty.
+ */
+export declare function apiTokenWarning(env: Record<string, string | undefined>): string | null;

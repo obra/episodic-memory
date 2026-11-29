@@ -459,6 +459,8 @@ const NON_READ_FORMS: readonly string[] = [
   'src/summarizer.ts: process.env),',                                 // withoutCredentials copy spread into the SDK env
   'src/learn/agent-backend.ts: process.env): string {',               // default parameter of ollamaBaseUrl; it reads EPISODIC_MEMORY_OLLAMA_URL by name
   'src/summarizer.ts: process.env',                                   // default parameter of the env-reading helper
+  'src/summarizer.ts: process.env);',                                 // whole env to apiTokenWarning (named read in credential-env.ts)
+  'src/sync-cli.ts: process.env, syncOptions.skipSummaries === true)) {', // whole env to apiTokenReportLines (named read in credential-env.ts)
   'src/sync-cli.ts: process.env);',                                   // whole env to buildSyncOptionsFromEnv (named reads there)
   'src/sync-cli.ts: process.env, [BACKGROUND_WORKER_ENV]: \'1\' }',   // spread into the detached worker env
   'src/win-command.ts: process.env,',                                 // default env of the command lookup

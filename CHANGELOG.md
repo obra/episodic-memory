@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Added
+
+- **A run that uses `EPISODIC_MEMORY_API_TOKEN` says so.** The token stays the only explicit opt-in. `getApiEnv` writes one line per process to stderr: `episodic-memory: WARN: EPISODIC_MEMORY_API_TOKEN is set, so this run bills the Anthropic API key`. The sync report prints the same warn line, and sync-errors.log records it. The line names the variable and never its value. A run that skips the summaries reports nothing.
+
 ### Changed
 
 - **Behaviour change: the learn agent call timeout and concurrency depend on the backend.** `EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS` sets the time limit of one agent call: 1800000 ms on the ollama backend, 300000 ms on the claude backend. The 300000 ms literal in the solver, the bootstrap and the leaf learner is removed. `EPISODIC_MEMORY_LEARN_CONCURRENCY` now defaults to 1 on the ollama backend and stays 3 on the claude backend. Measured on qwen3.8:27b at concurrency 1: one solve call took 981 s over 13 turns, so every call hit the old 300 s limit. On the ollama backend the agent call also sends no SDK USD cap (`maxBudgetUsd`): the SDK prices local tokens at the Claude list price, and a supervised run measured one local call stopped by "Reached maximum budget ($1)" after 18 turns. The run budget still charges a local call as $0.

@@ -191,7 +191,8 @@ export EPISODIC_MEMORY_API_MODEL=opus
 # Override fallback model on error (default: sonnet)
 export EPISODIC_MEMORY_API_MODEL_FALLBACK=sonnet
 
-# Route through custom endpoint (the token is the only explicit opt-in; an inherited Anthropic key is never passed on)
+# Route through custom endpoint (the token is the only explicit opt-in; an inherited Anthropic key is never passed on).
+# A run that uses the token writes one WARN line to stderr, and the sync report and sync-errors.log state it.
 export EPISODIC_MEMORY_API_BASE_URL=https://your-endpoint.com/api/anthropic
 export EPISODIC_MEMORY_API_TOKEN=your-token
 

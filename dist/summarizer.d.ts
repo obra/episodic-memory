@@ -1,5 +1,7 @@
 import { ConversationExchange } from './types.js';
 import { shouldSkipReentrantSync } from './reentrancy.js';
+/** Test seam: lets the next `getApiEnv` call write the API token warning again. */
+export declare function resetApiTokenWarningForTest(): void;
 /** The command that runs one Codex summarization. buildCodexSummarizerCommand creates it. */
 export interface CodexSummarizerCommand {
     /** The executable to start. */

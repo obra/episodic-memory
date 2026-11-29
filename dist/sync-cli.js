@@ -6,7 +6,7 @@
 import { getArchiveDir, getConversationSourceDirs, getIndexDir } from './paths.js';
 import { shouldSkipReentrantSync } from './reentrancy.js';
 import { envPositiveInt } from './constants.js';
-import { outageWarningLine, syncHeadline } from './sync-banner.js';
+import { apiTokenReportLines, outageWarningLine, syncHeadline } from './sync-banner.js';
 import { acquireRefreshedLock, releaseLock } from './lockfile.js';
 import { BACKGROUND_WORKER_ENV, lowerPriorityIfBackgroundWorker } from './priority.js';
 import { spawn } from 'child_process';
@@ -191,6 +191,14 @@ async function syncAll() {
             }
             catch { /* a log write must not fail the sync */ }
         }
+    }
+    // The run report states the API token opt-in. stdout goes to sync.log; sync-errors.log is where a person looks.
+    for (const warn of apiTokenReportLines(process.env, syncOptions.skipSummaries === true)) {
+        console.log(`  ${warn}`);
+        try {
+            fs.appendFileSync(getSyncErrorsLogPath(), formatLogLine('warn', warn), 'utf-8');
+        }
+        catch { /* a log write must not fail the sync */ }
     }
     console.log(`  Copied: ${totals.copied}`);
     console.log(`  Skipped: ${totals.skipped}`);

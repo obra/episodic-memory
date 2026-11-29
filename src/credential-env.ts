@@ -28,3 +28,13 @@ export function withoutCredentials(env: Record<string, string | undefined>): Rec
 export function isApiKeySource(source: unknown): boolean {
   return typeof source === 'string' && !NON_KEY_SOURCES.has(source);
 }
+
+/**
+ * The warn line of a run that uses the explicit token opt-in `EPISODIC_MEMORY_API_TOKEN`.
+ * The line names the variable and never its value. Returns null when the variable is absent or empty.
+ */
+export function apiTokenWarning(env: Record<string, string | undefined>): string | null {
+  return env.EPISODIC_MEMORY_API_TOKEN
+    ? 'WARN: EPISODIC_MEMORY_API_TOKEN is set, so this run bills the Anthropic API key'
+    : null;
+}

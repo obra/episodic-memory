@@ -11,7 +11,12 @@ import { summarizerBackend, callOllama, GpuReservedError, ollamaModelName, ollam
 import { ClaudeBinError, claudeExecutableOption } from './claude-bin.js';
 import { ClaudeAuthError, deferralDetail, isClaudeAuthFailure } from './deferral.js';
 import { redactSecrets } from './redact.js';
-import { isApiKeySource, withoutCredentials } from './credential-env.js';
+import { apiTokenWarning, isApiKeySource, withoutCredentials } from './credential-env.js';
+let apiTokenWarned = false;
+/** Test seam: lets the next `getApiEnv` call write the API token warning again. */
+export function resetApiTokenWarningForTest() {
+    apiTokenWarned = false;
+}
 /**
  * Build the environment for a summarization subprocess.
  *
@@ -43,6 +48,12 @@ export function getApiEnv() {
             // the default Anthropic API rather than exfiltrating transcripts.
             console.error(`episodic-memory: ignoring EPISODIC_MEMORY_API_BASE_URL: ${check.reason}`);
         }
+    }
+    // The explicit token opt-in bills the API key: say so once per process, by name and never by value.
+    const tokenWarning = apiTokenWarning(process.env);
+    if (tokenWarning && !apiTokenWarned) {
+        apiTokenWarned = true;
+        console.error(`episodic-memory: ${tokenWarning}`);
     }
     // Always include the reentrancy guard so the SDK-spawned Claude subprocess
     // (which inherits this env) marks itself as a reentrant context. The

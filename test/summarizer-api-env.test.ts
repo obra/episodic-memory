@@ -56,3 +56,45 @@ describe('getApiEnv', () => {
     expect(env?.[SUMMARIZER_GUARD_ENV]).toBe('1');
   });
 });
+
+describe('getApiEnv API token warning', () => {
+  const DUMMY = 'test-not-a-key';
+  const prior = process.env.EPISODIC_MEMORY_API_TOKEN;
+
+  afterEach(() => {
+    if (prior === undefined) delete process.env.EPISODIC_MEMORY_API_TOKEN;
+    else process.env.EPISODIC_MEMORY_API_TOKEN = prior;
+  });
+
+  it('writes one WARN line per process that names the token variable and never its value', async () => {
+    const { vi } = await import('vitest');
+    const { resetApiTokenWarningForTest } = await import('../src/summarizer.js');
+    resetApiTokenWarningForTest();
+    process.env.EPISODIC_MEMORY_API_TOKEN = DUMMY;
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      getApiEnv();
+      getApiEnv();
+      const lines = spy.mock.calls.map(c => c.map(String).join(' '));
+      const warns = lines.filter(l => l.includes('WARN'));
+      expect(warns).toEqual(['episodic-memory: WARN: EPISODIC_MEMORY_API_TOKEN is set, so this run bills the Anthropic API key']);
+      expect(lines.join('\n')).not.toContain(DUMMY);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('writes no WARN line without the token', async () => {
+    const { vi } = await import('vitest');
+    const { resetApiTokenWarningForTest } = await import('../src/summarizer.js');
+    resetApiTokenWarningForTest();
+    delete process.env.EPISODIC_MEMORY_API_TOKEN;
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      getApiEnv();
+      expect(spy.mock.calls.filter(c => String(c[0]).includes('WARN'))).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
