@@ -4,7 +4,7 @@
 
 # episodic-memory - Dependency Graph
 
-**Version**: 1.14.0
+**Version**: 1.15.2
 
 This document provides a comprehensive dependency graph of all files, components, imports, functions, and variables in the codebase.
 
@@ -338,7 +338,7 @@ The codebase is organized into the following modules:
 | File | Imports | Type |
 |------|---------|------|
 | `./claude-bin.js` | `ClaudeBinError` | Import |
-| `./ollama-backend.js` | `GpuReservedError` | Import |
+| `./ollama-backend.js` | `GpuReservedError, OllamaUnavailableError` | Import |
 
 **Exports:**
 - Classes: `ClaudeAuthError`
@@ -380,7 +380,7 @@ The codebase is organized into the following modules:
 | File | Imports | Type |
 |------|---------|------|
 | `./sqlite.js` | `Database` | Import (type-only) |
-| `./summarizer.js` | `callDigestModel` | Import |
+| `./summarizer.js` | `callDigestModel, digestModelLabel` | Import |
 | `./deferral.js` | `deferralDetail` | Import |
 | `./digest-prompts.js` | `buildCompressPrompt` | Import |
 | `./digest-validate.js` | `parseCitedLines, redactEntryText` | Import |
@@ -432,7 +432,7 @@ The codebase is organized into the following modules:
 | `./gpu-reservation.js` | `gpuReservationBlock` | Import |
 | `./ollama-backend.js` | `summarizerBackend` | Import |
 | `./deferral.js` | `deferralDetail` | Import |
-| `./summarizer.js` | `callDigestModel, promptBudgetChars` | Import |
+| `./summarizer.js` | `callDigestModel, digestModelLabel, promptBudgetChars` | Import |
 | `./digest-prompts.js` | `buildSessionPrompt` | Import |
 | `./digest-validate.js` | `parseCitedLines, redactEntryText` | Import |
 | `./digest-db.js` | `insertDigestEntry` | Import |
@@ -952,9 +952,10 @@ The codebase is organized into the following modules:
 | `./constants.js` | `envPositiveInt, OLLAMA_MAX_PROMPT_CHARS_DEFAULT` | Import |
 
 **Exports:**
-- Classes: `GpuReservedError`
+- Classes: `GpuReservedError`, `OllamaUnavailableError`
 - Interfaces: `OllamaCallOptions`
-- Functions: `summarizerBackend`, `stripThinking`, `ollamaMaxPromptChars`, `callOllama`
+- Functions: `ollamaOutageHost`, `ollamaModelName`, `summarizerBackend`, `stripThinking`, `ollamaMaxPromptChars`, `callOllama`
+- Constants: `OLLAMA_UNAVAILABLE_PREFIX`
 
 ---
 
@@ -1187,7 +1188,7 @@ The codebase is organized into the following modules:
 | `./win-command.js` | `commandInvocation` | Import |
 | `./codex-support.js` | `codexVersionRequirementMessage, parseCodexCliVersion, versionMeetsMinimum` | Import |
 | `./api-endpoint.js` | `validateApiBaseUrl` | Import |
-| `./ollama-backend.js` | `summarizerBackend, callOllama, GpuReservedError, ollamaMaxPromptChars, OllamaCallOptions` | Import |
+| `./ollama-backend.js` | `summarizerBackend, callOllama, GpuReservedError, ollamaModelName, ollamaMaxPromptChars, OllamaCallOptions` | Import |
 | `./claude-bin.js` | `ClaudeBinError, claudeExecutableOption` | Import |
 | `./deferral.js` | `ClaudeAuthError, deferralDetail, isClaudeAuthFailure` | Import |
 | `./redact.js` | `redactSecrets` | Import |
@@ -1198,8 +1199,9 @@ The codebase is organized into the following modules:
 
   ```text
   getApiEnv, formatConversationText, extractSummary, buildSummarizerQueryOptions,
-  buildCodexSummaryPrompt, buildCodexSummarizerCommand, callDigestModel, promptBudgetChars,
-  resolveLearnModels, callLearnModel, runCodexCommand, getCodexModel, summarizeConversation
+  buildCodexSummaryPrompt, buildCodexSummarizerCommand, callDigestModel, digestModelLabel,
+  promptBudgetChars, resolveLearnModels, callLearnModel, runCodexCommand, getCodexModel,
+  summarizeConversation
   ```
 
 
@@ -1221,7 +1223,7 @@ The codebase is organized into the following modules:
 
 **Exports:**
 - Interfaces: `SyncHeadlineTotals`
-- Functions: `syncHeadline`
+- Functions: `syncHeadline`, `outageWarningLine`
 
 ---
 
@@ -1239,10 +1241,10 @@ The codebase is organized into the following modules:
 | `./paths.js` | `getArchiveDir, getConversationSourceDirs, getIndexDir` | Import |
 | `./reentrancy.js` | `shouldSkipReentrantSync` | Import |
 | `./constants.js` | `envPositiveInt` | Import |
-| `./sync-banner.js` | `syncHeadline` | Import |
+| `./sync-banner.js` | `outageWarningLine, syncHeadline` | Import |
 | `./lockfile.js` | `acquireRefreshedLock, releaseLock` | Import |
 | `./priority.js` | `BACKGROUND_WORKER_ENV, lowerPriorityIfBackgroundWorker` | Import |
-| `./logging.js` | `formatLogLine, getSyncLogPath, getSyncLockPath, rotateSyncLogIfNeeded` | Import |
+| `./logging.js` | `formatLogLine, getSyncErrorsLogPath, getSyncLogPath, getSyncLockPath, rotateSyncLogIfNeeded` | Import |
 | `./sync.js` | `*` | Import |
 | `./db.js` | `*` | Import |
 | `./embeddings.js` | `*` | Import |
@@ -1250,6 +1252,7 @@ The codebase is organized into the following modules:
 | `./digest-phase.js` | `*` | Import |
 | `./topic-phase.js` | `*` | Import |
 | `./embedding-model.js` | `*` | Import |
+| `./ollama-backend.js` | `*` | Import |
 | `./embedding-stack.js` | `*` | Import |
 
 ---
@@ -1559,7 +1562,7 @@ The codebase is organized into the following modules:
 | `./knowledge-gate.js` | `gateEntry` | Import |
 | `./cited-ids.js` | `IdCitationResolver, ResolvedExchange` | Import (type-only) |
 | `./semaphore.js` | `createSemaphore, globalAgentSemaphore` | Import |
-| `./solver.js` | `BudgetExhausted, CallBudget, solveMany` | Import |
+| `./solver.js` | `BudgetExhausted, CallBudget, callCostUsd, solveMany` | Import |
 | `./sdk-tools.js` | `buildLearnToolServer` | Import |
 | `./agent-runner.js` | `runAgent, PidRegistry` | Import |
 | `./prompts.js` | `BOOTSTRAP_SKILL_SLUGS, bootstrapperBrief, bootstrapperSystemPrompt, mergeInstructionPrompt, reflectPrompt` | Import |
@@ -1767,7 +1770,7 @@ The codebase is organized into the following modules:
 | `./sdk-tools.js` | `buildLearnToolServer` | Import |
 | `./semaphore.js` | `globalAgentSemaphore` | Import |
 | `./agent-runner.js` | `runAgent` | Import |
-| `./solver.js` | `BudgetExhausted, CallBudget, solveMany, solveTask, PidRegistry` | Import |
+| `./solver.js` | `BudgetExhausted, CallBudget, callCostUsd, solveMany, solveTask, PidRegistry` | Import |
 | `./grade.js` | `parseSolverAnswer, samePath` | Import |
 | `./validate.js` | `validateCandidate` | Import |
 | `./types.js` | `AttemptRow, KnowledgeEntry, LearnDbs, ProposedEntry, TraceStep` | Import (type-only) |
@@ -2099,7 +2102,7 @@ The codebase is organized into the following modules:
 **Exports:**
 - Classes: `BudgetExhausted`, `CallBudget`
 - Interfaces: `SolveOptions`, `SolveManyOptions`
-- Functions: `promptInputsForSnapshot`, `solveTask`, `solveMany`
+- Functions: `callCostUsd`, `promptInputsForSnapshot`, `solveTask`, `solveMany`
 
 ---
 
@@ -2202,8 +2205,8 @@ The codebase is organized into the following modules:
 | `src/learn/bootstrap` | 15 files | 3 files |
 | `src/learn/learner` | 15 files | 1 file |
 | `src/redact` | 0 files | 16 files |
+| `src/sync-cli` | 16 files | 0 files |
 | `src/learn/leaf-learner` | 14 files | 1 file |
-| `src/sync-cli` | 15 files | 0 files |
 | `src/sync` | 13 files | 2 files |
 | `src/learn/solver` | 9 files | 5 files |
 | `src/topic-job` | 13 files | 1 file |
@@ -2215,6 +2218,7 @@ The codebase is organized into the following modules:
 | `src/doctor` | 10 files | 1 file |
 | `src/learn/knowledge-db` | 4 files | 7 files |
 | `src/learn/learn-config` | 0 files | 11 files |
+| `src/ollama-backend` | 3 files | 8 files |
 | `src/search` | 7 files | 4 files |
 | `src/constants` | 0 files | 10 files |
 | `src/digest-db` | 2 files | 8 files |
@@ -2225,7 +2229,6 @@ The codebase is organized into the following modules:
 | `src/learn/skills-tool` | 8 files | 2 files |
 | `src/learn/tasks` | 8 files | 2 files |
 | `src/learn/validate` | 8 files | 2 files |
-| `src/ollama-backend` | 3 files | 7 files |
 | `src/index` | 9 files | 0 files |
 | `src/verify` | 8 files | 1 file |
 | `src/learn/export` | 7 files | 1 file |
@@ -2332,17 +2335,17 @@ graph TD
 
 | Category | Count |
 |----------|-------|
-| Total Source Files | 328 |
+| Total Source Files | 331 |
 | Subsystems | 4 |
-| Total Lines of Code | 68536 |
-| Total Exports | 759 |
+| Total Lines of Code | 69315 |
+| Total Exports | 766 |
 | Total Re-exports | 9 |
-| Total Classes | 12 |
+| Total Classes | 13 |
 | Total Interfaces | 165 |
-| Total Functions | 431 |
+| Total Functions | 436 |
 | Total Type Guards | 14 |
 | Total Enums | 0 |
-| Type-only Imports | 115 |
+| Type-only Imports | 117 |
 | Runtime Cyclic Components | 0 |
 | Type-only Cyclic Components | 1 |
 | Files in Runtime Cycles | 0 |
@@ -2350,4 +2353,4 @@ graph TD
 
 ---
 
-*Version*: 1.14.0
+*Version*: 1.15.2

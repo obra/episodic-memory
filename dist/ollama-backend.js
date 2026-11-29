@@ -33,6 +33,15 @@ export class GpuReservedError extends Error {
 }
 /** The error codes that mean the endpoint cannot be reached. Every other fetch rejection counts as a failed attempt. */
 const OUTAGE_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH', 'UND_ERR_CONNECT_TIMEOUT']);
+/** The HTTP statuses that mean the endpoint or its gateway is down. */
+const OUTAGE_STATUSES = new Set([502, 503, 504]);
+/**
+ * Lower-case substrings of an HTTP 500 body that mean the server could not start the model.
+ * The match ignores letter case. A 500 with any other body is a failed attempt.
+ */
+const OLLAMA_START_FAILURE_TEXTS = ['error starting llama-server'];
+/** The most characters of an error body that a message carries. */
+const OLLAMA_ERROR_EXCERPT_MAX_CHARS = 200;
 /** The start of every `OllamaUnavailableError` message. `ollamaOutageHost` reads the host after it. */
 export const OLLAMA_UNAVAILABLE_PREFIX = 'Ollama endpoint ';
 /**
@@ -50,6 +59,33 @@ function outageCode(err) {
         if (typeof c === 'string' && OUTAGE_CODES.has(c))
             return c;
     return null;
+}
+/** Returns true when an HTTP error reply means the endpoint is down or cannot start the model. */
+function isOutageReply(status, body) {
+    if (OUTAGE_STATUSES.has(status))
+        return true;
+    if (status !== 500)
+        return false;
+    const lower = body.toLowerCase();
+    return OLLAMA_START_FAILURE_TEXTS.some((text) => lower.includes(text));
+}
+/** Reads the body of an error reply. Returns an empty string when the body cannot be read. */
+async function readErrorBody(res) {
+    try {
+        return await res.text();
+    }
+    catch {
+        return '';
+    }
+}
+/** Describes a fetch rejection for the thrown error, with the cause code and message when present. */
+function fetchFailureReason(err) {
+    const e = err;
+    const base = typeof e?.message === 'string' ? e.message : 'fetch failed';
+    const code = typeof e?.cause?.code === 'string' ? e.cause.code : '';
+    const causeMessage = typeof e?.cause?.message === 'string' ? e.cause.message : '';
+    const cause = [code, causeMessage].filter(Boolean).join(': ');
+    return cause ? `${base} (cause ${cause})` : base;
 }
 /**
  * Returns the endpoint of an outage deferral detail, or null when the detail is not an outage.
@@ -69,7 +105,8 @@ export function ollamaModelName() {
 /**
  * The Ollama endpoint cannot be reached: the fetch rejects with a code in `OUTAGE_CODES`.
  * The endpoint is down for every call, so callers defer the work and count no attempt.
- * A timeout, an HTTP error, an empty reply and any other fetch rejection are not this error: they count as failed attempts.
+ * It also covers an HTTP 502, 503 or 504, and an HTTP 500 whose body reports a model start failure.
+ * A timeout, any other HTTP error, an empty reply and any other fetch rejection are not this error: they count as failed attempts.
  */
 export class OllamaUnavailableError extends Error {
     /** The one-line reason for the logs and the sync report. */
@@ -107,7 +144,9 @@ export function ollamaMaxPromptChars() {
  *
  * The call throws `GpuReservedError` while another agent holds the shared GPU.
  * The call throws when `EPISODIC_MEMORY_OLLAMA_MODEL` is unset or blank.
- * The call throws when the server URL fails validation or the HTTP status is not OK.
+ * The call throws `OllamaUnavailableError` for an HTTP 502, 503 or 504, and for an HTTP 500 whose body matches `OLLAMA_START_FAILURE_TEXTS`.
+ * The call throws a plain error for any other HTTP status that is not OK.
+ * The call throws when the server URL fails validation.
  * The call throws when the reply is empty.
  * The call also throws when the reply has no `<summary>` block, unless `requireSummaryBlock` is false.
  * The call throws when the request runs longer than `timeoutMs`.
@@ -154,23 +193,23 @@ export async function callOllama(prompt, opts = {}) {
         }
         catch (err) {
             // A timeout keeps its plain error (the outer catch). Only a connection error code is an outage.
-            // Every other rejection keeps its original error and counts as a failed attempt.
+            // Every other rejection counts as a failed attempt. Its message names the cause code, and the original error is kept as `cause`.
             if (controller.signal.aborted)
                 throw err;
             const code = outageCode(err);
             if (!code)
-                throw err;
+                throw new Error(`Ollama call failed: ${fetchFailureReason(err)}`, { cause: err });
             const cause = err?.cause;
             const reason = cause?.message || err?.message || code;
             throw new OllamaUnavailableError(`${OLLAMA_UNAVAILABLE_PREFIX}${base} is unreachable: ${reason.includes(code) ? reason : `${reason} (${code})`}`);
         }
         if (!res.ok) {
-            let detail = '';
-            try {
-                detail = JSON.stringify(await res.json());
+            const body = await readErrorBody(res);
+            const excerpt = body.replace(/\s+/g, ' ').trim().slice(0, OLLAMA_ERROR_EXCERPT_MAX_CHARS);
+            if (isOutageReply(res.status, body)) {
+                throw new OllamaUnavailableError(`${OLLAMA_UNAVAILABLE_PREFIX}${base} returned HTTP ${res.status}: ${excerpt}`.trimEnd());
             }
-            catch { /* body is not JSON */ }
-            throw new Error(`Ollama call failed with HTTP ${res.status} ${detail}`.trim());
+            throw new Error(`Ollama call failed with HTTP ${res.status} ${excerpt}`.trim());
         }
         const body = await res.json();
         const text = stripThinking(typeof body?.response === 'string' ? body.response : '');

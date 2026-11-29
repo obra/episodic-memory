@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+### Fixed
+
+- An Ollama endpoint that answers with HTTP 502, 503 or 504 defers the summaries, the digest and the topic job, and counts no attempt. An HTTP 500 defers only when its body reports that the server could not start the model (`error starting llama-server`, matched without regard to case). Every other HTTP status and a timeout still count as failed attempts.
+- The deferral message names the status and a body excerpt of at most 200 characters. The endpoint prefix is unchanged, so the sync warn line still names the host.
+- A fetch rejection with no outage code names the cause code and message in the error (`Ollama call failed: fetch failed (cause UND_ERR_SOCKET: ...)`). The original error stays as `cause`. Whether the attempt counts does not change.
+
 ## [1.15.2] - 2026-11-28
 
 ### Fixed

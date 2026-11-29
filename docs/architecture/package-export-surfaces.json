@@ -18,6 +18,7 @@
       "deleteExchange",
       "deleteExchangeFts",
       "deleteExchangesForArchive",
+      "digestModelLabel",
       "ensureFts",
       "ensureVectorTable",
       "extractSummary",

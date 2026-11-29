@@ -37,7 +37,8 @@ export declare function ollamaModelName(): string;
 /**
  * The Ollama endpoint cannot be reached: the fetch rejects with a code in `OUTAGE_CODES`.
  * The endpoint is down for every call, so callers defer the work and count no attempt.
- * A timeout, an HTTP error, an empty reply and any other fetch rejection are not this error: they count as failed attempts.
+ * It also covers an HTTP 502, 503 or 504, and an HTTP 500 whose body reports a model start failure.
+ * A timeout, any other HTTP error, an empty reply and any other fetch rejection are not this error: they count as failed attempts.
  */
 export declare class OllamaUnavailableError extends Error {
     /** The one-line reason for the logs and the sync report. */
@@ -76,7 +77,9 @@ export declare function ollamaMaxPromptChars(): number;
  *
  * The call throws `GpuReservedError` while another agent holds the shared GPU.
  * The call throws when `EPISODIC_MEMORY_OLLAMA_MODEL` is unset or blank.
- * The call throws when the server URL fails validation or the HTTP status is not OK.
+ * The call throws `OllamaUnavailableError` for an HTTP 502, 503 or 504, and for an HTTP 500 whose body matches `OLLAMA_START_FAILURE_TEXTS`.
+ * The call throws a plain error for any other HTTP status that is not OK.
+ * The call throws when the server URL fails validation.
  * The call throws when the reply is empty.
  * The call also throws when the reply has no `<summary>` block, unless `requireSummaryBlock` is false.
  * The call throws when the request runs longer than `timeoutMs`.

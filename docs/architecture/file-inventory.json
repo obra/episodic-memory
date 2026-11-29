@@ -1,11 +1,11 @@
 {
-  "totalFiles": 328,
+  "totalFiles": 331,
   "byDisposition": {
     "reachable": 53,
     "build-entry": 4,
     "test-only": 45,
     "orphan": 15,
-    "test": 204,
+    "test": 207,
     "tool": 5,
     "config": 2,
     "bench": 0,
@@ -14,11 +14,11 @@
   "byArea": {
     "src": 117,
     "tools": 5,
-    "tests": 204,
+    "tests": 207,
     "config": 2
   },
   "byPackage": {
-    "(root)": 219,
+    "(root)": 222,
     "episodic-memory": 109
   },
   "files": [
@@ -195,7 +195,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 60
+      "loc": 66
     },
     {
       "file": "src/deps-health.ts",
@@ -363,7 +363,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 471
+      "loc": 478
     },
     {
       "file": "src/learn-cli.ts",
@@ -384,7 +384,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 850
+      "loc": 851
     },
     {
       "file": "src/learn/cited-ids.ts",
@@ -447,7 +447,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 496
+      "loc": 497
     },
     {
       "file": "src/learn/learn-config.ts",
@@ -566,7 +566,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 300
+      "loc": 336
     },
     {
       "file": "src/learn/tasks.ts",
@@ -664,7 +664,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 145
+      "loc": 255
     },
     {
       "file": "src/orphan-reaper.ts",
@@ -769,7 +769,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 877
+      "loc": 906
     },
     {
       "file": "src/summary-sentinel.ts",
@@ -783,14 +783,14 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 38
+      "loc": 51
     },
     {
       "file": "src/sync-cli.ts",
       "package": "episodic-memory",
       "area": "src",
       "disposition": "orphan",
-      "loc": 286
+      "loc": 295
     },
     {
       "file": "src/sync.ts",
@@ -937,14 +937,14 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 222
+      "loc": 225
     },
     {
       "file": "test/claude-bin-deferral.test.ts",
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 180
+      "loc": 198
     },
     {
       "file": "test/claude-bin.test.ts",
@@ -1148,6 +1148,13 @@
       "area": "tests",
       "disposition": "test",
       "loc": 127
+    },
+    {
+      "file": "test/digest-model-label.test.ts",
+      "package": "(root)",
+      "area": "tests",
+      "disposition": "test",
+      "loc": 85
     },
     {
       "file": "test/digest-prompt-budget.test.ts",
@@ -1413,7 +1420,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 338
+      "loc": 347
     },
     {
       "file": "test/indexer-db-close.test.ts",
@@ -1441,7 +1448,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 908
+      "loc": 925
     },
     {
       "file": "test/learn/cited-ids.test.ts",
@@ -1504,14 +1511,14 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 590
+      "loc": 606
     },
     {
       "file": "test/learn/learn-cli.test.ts",
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 666
+      "loc": 701
     },
     {
       "file": "test/learn/learn-config.test.ts",
@@ -1686,7 +1693,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 489
+      "loc": 543
     },
     {
       "file": "test/learn/tasks.test.ts",
@@ -1799,6 +1806,13 @@
       "area": "tests",
       "disposition": "test",
       "loc": 55
+    },
+    {
+      "file": "test/ollama-unavailable.test.ts",
+      "package": "(root)",
+      "area": "tests",
+      "disposition": "test",
+      "loc": 238
     },
     {
       "file": "test/orphan-reaper.test.ts",
@@ -1983,6 +1997,13 @@
       "loc": 165
     },
     {
+      "file": "test/summarizer-all-chunks-fail.test.ts",
+      "package": "(root)",
+      "area": "tests",
+      "disposition": "test",
+      "loc": 74
+    },
+    {
       "file": "test/summarizer-api-env.test.ts",
       "package": "(root)",
       "area": "tests",
@@ -2043,7 +2064,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 39
+      "loc": 57
     },
     {
       "file": "test/sync-cli-args.test.ts",

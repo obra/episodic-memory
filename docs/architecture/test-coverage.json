@@ -1,7 +1,7 @@
 {
   "metadata": {
     "totalSourceFiles": 117,
-    "totalTestFiles": 193,
+    "totalTestFiles": 196,
     "testedCount": 95,
     "untestedCount": 22,
     "coveragePercent": "81.2",
@@ -204,6 +204,7 @@
       "test/digest-hook.test.ts",
       "test/digest-job.test.ts",
       "test/digest-mcp.test.ts",
+      "test/digest-model-label.test.ts",
       "test/digest-prompt-budget.test.ts",
       "test/doctor.test.ts",
       "test/embedding-migration-helpers.test.ts",
@@ -230,7 +231,8 @@
     ],
     "src/deferral.ts": [
       "test/claude-auth-deferral.test.ts",
-      "test/claude-bin-deferral.test.ts"
+      "test/claude-bin-deferral.test.ts",
+      "test/ollama-unavailable.test.ts"
     ],
     "src/deps-health.ts": [
       "test/deps-health.test.ts",
@@ -252,6 +254,7 @@
       "test/digest-inject.test.ts",
       "test/digest-job.test.ts",
       "test/digest-mcp.test.ts",
+      "test/digest-model-label.test.ts",
       "test/digest-prompts.test.ts",
       "test/learn/learn-handlers.test.ts",
       "test/prune.test.ts"
@@ -266,6 +269,7 @@
     "src/digest-job.ts": [
       "test/digest-gpu-reservation.test.ts",
       "test/digest-job.test.ts",
+      "test/digest-model-label.test.ts",
       "test/digest-prompt-budget.test.ts"
     ],
     "src/digest-phase.ts": [
@@ -600,9 +604,11 @@
       "test/gpu-reservation.test.ts",
       "test/ollama-backend.test.ts",
       "test/ollama-plain-reply.test.ts",
+      "test/ollama-unavailable.test.ts",
       "test/summarizer-gpu-reservation.test.ts",
       "test/summarizer-ollama-fallback.test.ts",
       "test/summarizer-prompt-budget.test.ts",
+      "test/sync-banner.test.ts",
       "test/sync-gpu-reservation.test.ts",
       "test/topic-job.test.ts"
     ],
@@ -684,6 +690,7 @@
       "test/digest-gpu-reservation.test.ts",
       "test/digest-inject.test.ts",
       "test/digest-job.test.ts",
+      "test/digest-model-label.test.ts",
       "test/digest-prompt-budget.test.ts",
       "test/doctor.test.ts",
       "test/embedding-migration.test.ts",
@@ -737,9 +744,12 @@
       "test/app-server-stdin-error.test.ts",
       "test/claude-auth-deferral.test.ts",
       "test/claude-bin-deferral.test.ts",
+      "test/digest-model-label.test.ts",
       "test/index-honours-marker.test.ts",
       "test/ollama-plain-reply.test.ts",
+      "test/ollama-unavailable.test.ts",
       "test/real-sdk-guard.test.ts",
+      "test/summarizer-all-chunks-fail.test.ts",
       "test/summarizer-api-env.test.ts",
       "test/summarizer-claude-path.test.ts",
       "test/summarizer-gpu-reservation.test.ts",
@@ -762,6 +772,7 @@
       "test/claude-bin-deferral.test.ts",
       "test/dangling-project-link.test.ts",
       "test/exclude-nested.test.ts",
+      "test/ollama-unavailable.test.ts",
       "test/sync-copy-retry.test.ts",
       "test/sync-embeddings-unavailable.test.ts",
       "test/sync-empty-summary-audit.test.ts",
@@ -815,6 +826,7 @@
       "test/search-embeddings-unavailable.test.ts",
       "test/search-text-row-similarity.test.ts",
       "test/search-with-summary.test.ts",
+      "test/summarizer-all-chunks-fail.test.ts",
       "test/summarizer-claude-path.test.ts",
       "test/summarizer-gpu-reservation.test.ts",
       "test/summarizer-text.test.ts",
@@ -985,6 +997,13 @@
       "src/mcp-tools.ts",
       "src/digest-phase.ts",
       "src/digest-tool.ts"
+    ],
+    "test/digest-model-label.test.ts": [
+      "src/sqlite.ts",
+      "src/db.ts",
+      "src/digest-job.ts",
+      "src/digest-db.ts",
+      "src/summarizer.ts"
     ],
     "test/digest-prompt-budget.test.ts": [
       "src/sqlite.ts",
@@ -1413,6 +1432,12 @@
       "src/ollama-backend.ts",
       "src/summarizer.ts"
     ],
+    "test/ollama-unavailable.test.ts": [
+      "src/ollama-backend.ts",
+      "src/deferral.ts",
+      "src/summarizer.ts",
+      "src/sync.ts"
+    ],
     "test/orphan-reaper.test.ts": [
       "src/orphan-reaper.ts"
     ],
@@ -1505,6 +1530,10 @@
       "src/stats.ts",
       "src/sqlite.ts"
     ],
+    "test/summarizer-all-chunks-fail.test.ts": [
+      "src/types.ts",
+      "src/summarizer.ts"
+    ],
     "test/summarizer-api-env.test.ts": [
       "src/summarizer.ts",
       "src/reentrancy.ts"
@@ -1537,7 +1566,8 @@
       "src/summary-sentinel.ts"
     ],
     "test/sync-banner.test.ts": [
-      "src/sync-banner.ts"
+      "src/sync-banner.ts",
+      "src/ollama-backend.ts"
     ],
     "test/sync-cli-args.test.ts": [],
     "test/sync-cli-disable-auto-sync.test.ts": [

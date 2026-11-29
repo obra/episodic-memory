@@ -1,11 +1,11 @@
 {
   "metadata": {
-    "name": "episodic-memory",
+    "name": "agent-ac36726adfa0e394f",
     "schemaVersion": "2.0.0",
     "language": "typescript",
-    "totalFiles": 328,
+    "totalFiles": 331,
     "totalModules": 4,
-    "totalExports": 759
+    "totalExports": 766
   },
   "modules": {
     "src": {
@@ -471,7 +471,8 @@
           {
             "file": "src/ollama-backend.ts",
             "imports": [
-              "GpuReservedError"
+              "GpuReservedError",
+              "OllamaUnavailableError"
             ],
             "typeOnly": false
           }
@@ -538,7 +539,8 @@
           {
             "file": "src/summarizer.ts",
             "imports": [
-              "callDigestModel"
+              "callDigestModel",
+              "digestModelLabel"
             ],
             "typeOnly": false
           },
@@ -692,6 +694,7 @@
             "file": "src/summarizer.ts",
             "imports": [
               "callDigestModel",
+              "digestModelLabel",
               "promptBudgetChars"
             ],
             "typeOnly": false
@@ -1510,6 +1513,7 @@
               "buildSummarizerQueryOptions",
               "callDigestModel",
               "callLearnModel",
+              "digestModelLabel",
               "extractSummary",
               "formatConversationText",
               "getApiEnv",
@@ -1781,6 +1785,7 @@
             "imports": [
               "BudgetExhausted",
               "CallBudget",
+              "callCostUsd",
               "solveMany"
             ],
             "typeOnly": false
@@ -2463,6 +2468,7 @@
             "imports": [
               "BudgetExhausted",
               "CallBudget",
+              "callCostUsd",
               "solveMany",
               "solveTask",
               "PidRegistry"
@@ -3325,6 +3331,7 @@
           "PidRegistry",
           "BudgetExhausted",
           "CallBudget",
+          "callCostUsd",
           "SolveOptions",
           "promptInputsForSnapshot",
           "solveTask",
@@ -3893,6 +3900,10 @@
         ],
         "exports": [
           "GpuReservedError",
+          "OLLAMA_UNAVAILABLE_PREFIX",
+          "ollamaOutageHost",
+          "ollamaModelName",
+          "OllamaUnavailableError",
           "summarizerBackend",
           "stripThinking",
           "OllamaCallOptions",
@@ -4315,6 +4326,7 @@
               "summarizerBackend",
               "callOllama",
               "GpuReservedError",
+              "ollamaModelName",
               "ollamaMaxPromptChars",
               "OllamaCallOptions"
             ],
@@ -4356,6 +4368,7 @@
           "buildCodexSummarizerCommand",
           "CallClaudeOptions",
           "callDigestModel",
+          "digestModelLabel",
           "promptBudgetChars",
           "resolveLearnModels",
           "callLearnModel",
@@ -4382,7 +4395,8 @@
         "internalDependencies": [],
         "exports": [
           "SyncHeadlineTotals",
-          "syncHeadline"
+          "syncHeadline",
+          "outageWarningLine"
         ]
       },
       "src/sync-cli.ts": {
@@ -4418,6 +4432,7 @@
           {
             "file": "src/sync-banner.ts",
             "imports": [
+              "outageWarningLine",
               "syncHeadline"
             ],
             "typeOnly": false
@@ -4442,6 +4457,7 @@
             "file": "src/logging.ts",
             "imports": [
               "formatLogLine",
+              "getSyncErrorsLogPath",
               "getSyncLogPath",
               "getSyncLockPath",
               "rotateSyncLogIfNeeded"
@@ -4492,6 +4508,13 @@
           },
           {
             "file": "src/embedding-model.ts",
+            "imports": [
+              "*"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/ollama-backend.ts",
             "imports": [
               "*"
             ],
@@ -6446,6 +6469,62 @@
             "imports": [
               "safeRmSync",
               "suppressConsole"
+            ],
+            "typeOnly": false
+          }
+        ],
+        "exports": []
+      },
+      "test/digest-model-label.test.ts": {
+        "externalDependencies": [
+          "vitest"
+        ],
+        "nodeDependencies": [
+          "fs",
+          "os",
+          "path"
+        ],
+        "internalDependencies": [
+          {
+            "file": "src/sqlite.ts",
+            "imports": [
+              "Database"
+            ],
+            "typeOnly": true
+          },
+          {
+            "file": "src/db.ts",
+            "imports": [
+              "initDatabase"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/digest-job.ts",
+            "imports": [
+              "runDigest"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/digest-db.ts",
+            "imports": [
+              "listActiveEntries"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "test/test-utils.ts",
+            "imports": [
+              "safeRmSync",
+              "suppressConsole"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/summarizer.ts",
+            "imports": [
+              "*"
             ],
             "typeOnly": false
           }
@@ -10469,6 +10548,54 @@
         ],
         "exports": []
       },
+      "test/ollama-unavailable.test.ts": {
+        "externalDependencies": [
+          "vitest"
+        ],
+        "nodeDependencies": [
+          "fs",
+          "os",
+          "path"
+        ],
+        "internalDependencies": [
+          {
+            "file": "test/test-utils.ts",
+            "imports": [
+              "safeRmSync"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/ollama-backend.ts",
+            "imports": [
+              "*"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/deferral.ts",
+            "imports": [
+              "*"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/summarizer.ts",
+            "imports": [
+              "*"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/sync.ts",
+            "imports": [
+              "*"
+            ],
+            "typeOnly": false
+          }
+        ],
+        "exports": []
+      },
       "test/orphan-reaper.test.ts": {
         "externalDependencies": [
           "vitest"
@@ -11203,6 +11330,29 @@
         ],
         "exports": []
       },
+      "test/summarizer-all-chunks-fail.test.ts": {
+        "externalDependencies": [
+          "vitest"
+        ],
+        "nodeDependencies": [],
+        "internalDependencies": [
+          {
+            "file": "src/types.ts",
+            "imports": [
+              "ConversationExchange"
+            ],
+            "typeOnly": true
+          },
+          {
+            "file": "src/summarizer.ts",
+            "imports": [
+              "*"
+            ],
+            "typeOnly": false
+          }
+        ],
+        "exports": []
+      },
       "test/summarizer-api-env.test.ts": {
         "externalDependencies": [
           "vitest"
@@ -11428,7 +11578,15 @@
           {
             "file": "src/sync-banner.ts",
             "imports": [
-              "syncHeadline"
+              "syncHeadline",
+              "*"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/ollama-backend.ts",
+            "imports": [
+              "*"
             ],
             "typeOnly": false
           }
@@ -12740,11 +12898,11 @@
     }
   },
   "statistics": {
-    "totalTypeScriptFiles": 328,
-    "totalSourceFiles": 328,
+    "totalTypeScriptFiles": 331,
+    "totalSourceFiles": 331,
     "totalModules": 4,
-    "totalLinesOfCode": 68536,
-    "totalExports": 759,
+    "totalLinesOfCode": 69315,
+    "totalExports": 766,
     "entryRoots": 6,
     "reachableFiles": 57,
     "dormantFiles": 60,
@@ -12752,20 +12910,20 @@
     "testOnlyFiles": 45,
     "runtimeCircularDeps": 0,
     "typeOnlyCircularDeps": 1,
-    "totalTypeOnlyImports": 115,
+    "totalTypeOnlyImports": 117,
     "noImporterFileCount": 14,
-    "unusedExportsCount": 119,
+    "unusedExportsCount": 118,
     "circularDepsTruncated": false,
     "runtimeCyclicComponents": 0,
     "typeOnlyCyclicComponents": 1,
     "runtimeFilesInCycles": 0,
     "typeOnlyFilesInCycles": 2,
-    "totalClasses": 12,
+    "totalClasses": 13,
     "totalInterfaces": 165,
-    "totalFunctions": 431,
+    "totalFunctions": 436,
     "totalTypeGuards": 14,
     "totalEnums": 0,
-    "totalConstants": 99,
+    "totalConstants": 100,
     "totalReExports": 9
   },
   "reachability": {

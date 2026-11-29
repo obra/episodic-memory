@@ -7,9 +7,9 @@
     "`unreferencedAnywhereNotes`'s dynamic-import check (`_dynamic_import_referrers`) only sees `import(...)` calls with a LITERAL string specifier. A dynamic import built from a variable or template literal (e.g. `import(`./cmds/${name}.js`)`, a command-dispatcher pattern) is invisible to it -- 'found none' in a note means no LITERAL match was found, NOT that nothing imports the file."
   ],
   "summary": {
-    "unusedExportCount": 119,
+    "unusedExportCount": 118,
     "unreferencedAnywhereCount": 4,
-    "referencedInModuleCount": 115,
+    "referencedInModuleCount": 114,
     "unclassifiedExportCount": 0,
     "noImporterFileCount": 14
   },
@@ -209,9 +209,6 @@
     "src/summary-sentinel.ts": [
       "summaryFailPathFor",
       "summaryPathFor"
-    ],
-    "src/sync-banner.ts": [
-      "SyncHeadlineTotals"
     ],
     "src/topic-db.ts": [
       "TopicEdit",

@@ -1,7 +1,7 @@
 {
   "metadata": {
     "name": "episodic-memory",
-    "version": "1.14.0",
+    "version": "1.15.2",
     "schemaVersion": "2.0.0",
     "language": "typescript"
   },
@@ -794,7 +794,8 @@
           {
             "file": "./ollama-backend.js",
             "imports": [
-              "GpuReservedError"
+              "GpuReservedError",
+              "OllamaUnavailableError"
             ]
           }
         ],
@@ -901,7 +902,8 @@
           {
             "file": "./summarizer.js",
             "imports": [
-              "callDigestModel"
+              "callDigestModel",
+              "digestModelLabel"
             ]
           },
           {
@@ -1074,6 +1076,7 @@
             "file": "./summarizer.js",
             "imports": [
               "callDigestModel",
+              "digestModelLabel",
               "promptBudgetChars"
             ]
           },
@@ -2589,22 +2592,32 @@
         "workspaceDependencies": [],
         "exports": [
           "GpuReservedError",
+          "OLLAMA_UNAVAILABLE_PREFIX",
+          "ollamaOutageHost",
+          "ollamaModelName",
+          "OllamaUnavailableError",
           "summarizerBackend",
           "stripThinking",
           "ollamaMaxPromptChars",
           "callOllama"
         ],
         "classes": [
-          "GpuReservedError"
+          "GpuReservedError",
+          "OllamaUnavailableError"
         ],
         "interfaces": [
           "OllamaCallOptions"
         ],
         "functions": [
+          "ollamaOutageHost",
+          "ollamaModelName",
           "summarizerBackend",
           "stripThinking",
           "ollamaMaxPromptChars",
           "callOllama"
+        ],
+        "constants": [
+          "OLLAMA_UNAVAILABLE_PREFIX"
         ]
       },
       "src/orphan-reaper.ts": {
@@ -3183,6 +3196,7 @@
               "summarizerBackend",
               "callOllama",
               "GpuReservedError",
+              "ollamaModelName",
               "ollamaMaxPromptChars",
               "OllamaCallOptions"
             ]
@@ -3219,6 +3233,7 @@
           "buildCodexSummaryPrompt",
           "buildCodexSummarizerCommand",
           "callDigestModel",
+          "digestModelLabel",
           "promptBudgetChars",
           "resolveLearnModels",
           "callLearnModel",
@@ -3238,6 +3253,7 @@
           "buildCodexSummaryPrompt",
           "buildCodexSummarizerCommand",
           "callDigestModel",
+          "digestModelLabel",
           "promptBudgetChars",
           "resolveLearnModels",
           "callLearnModel",
@@ -3277,13 +3293,15 @@
         "internalDependencies": [],
         "workspaceDependencies": [],
         "exports": [
-          "syncHeadline"
+          "syncHeadline",
+          "outageWarningLine"
         ],
         "interfaces": [
           "SyncHeadlineTotals"
         ],
         "functions": [
-          "syncHeadline"
+          "syncHeadline",
+          "outageWarningLine"
         ]
       },
       "src/sync-cli.ts": {
@@ -3327,6 +3345,7 @@
           {
             "file": "./sync-banner.js",
             "imports": [
+              "outageWarningLine",
               "syncHeadline"
             ]
           },
@@ -3348,6 +3367,7 @@
             "file": "./logging.js",
             "imports": [
               "formatLogLine",
+              "getSyncErrorsLogPath",
               "getSyncLogPath",
               "getSyncLockPath",
               "rotateSyncLogIfNeeded"
@@ -3391,6 +3411,12 @@
           },
           {
             "file": "./embedding-model.js",
+            "imports": [
+              "*"
+            ]
+          },
+          {
+            "file": "./ollama-backend.js",
             "imports": [
               "*"
             ]
@@ -4381,6 +4407,7 @@
             "imports": [
               "BudgetExhausted",
               "CallBudget",
+              "callCostUsd",
               "solveMany"
             ]
           },
@@ -5145,6 +5172,7 @@
             "imports": [
               "BudgetExhausted",
               "CallBudget",
+              "callCostUsd",
               "solveMany",
               "solveTask",
               "PidRegistry"
@@ -6205,6 +6233,7 @@
           "PidRegistry",
           "BudgetExhausted",
           "CallBudget",
+          "callCostUsd",
           "promptInputsForSnapshot",
           "solveTask",
           "solveMany"
@@ -6218,6 +6247,7 @@
           "SolveManyOptions"
         ],
         "functions": [
+          "callCostUsd",
           "promptInputsForSnapshot",
           "solveTask",
           "solveMany"

@@ -5,7 +5,7 @@ import { tmpdir } from 'os';
 import { safeRmSync } from './test-utils.js';
 
 // The Ollama endpoint is faked with fetch stubs. No test reaches a real model server.
-const { callOllama, OllamaUnavailableError } = await import('../src/ollama-backend.js');
+const { callOllama, OllamaUnavailableError, ollamaOutageHost } = await import('../src/ollama-backend.js');
 const { deferralDetail } = await import('../src/deferral.js');
 const { summarizeConversation } = await import('../src/summarizer.js');
 const { syncConversations } = await import('../src/sync.js');
@@ -94,10 +94,10 @@ describe('callOllama: only a connection error code is an outage', () => {
   });
 
   for (const code of ['UND_ERR_SOCKET', 'UND_ERR_HEADERS_TIMEOUT', 'ERR_TLS_CERT_ALTNAME_INVALID']) {
-    it(`${code} stays a counted failure and rethrows the original error`, async () => {
+    it(`${code} stays a counted failure and keeps the original error as cause`, async () => {
       const original = Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error('other'), { code }) });
       const err = await callOllama('x', { fetchImpl: (async () => { throw original; }) as any }).catch((e) => e);
-      expect(err).toBe(original);
+      expect((err as Error).cause).toBe(original);
       expect(deferralDetail(err)).toBeNull();
     });
   }
@@ -135,6 +135,70 @@ describe('callOllama: the other failures stay counted failures', () => {
     const err = await callOllama('x', { fetchImpl }).catch((e) => e);
     expect((err as Error).message).toMatch(/empty/);
     expect((err as Error).name).not.toBe('OllamaUnavailableError');
+  });
+});
+
+// A fake Ollama reply with the given status and body text.
+const replyWith = (status: number, body: string) => (async () => new Response(body, { status })) as any;
+
+describe('callOllama: an HTTP status decides the deferral', () => {
+  for (const status of [502, 503, 504]) {
+    it(`HTTP ${status} defers the work as an endpoint outage`, async () => {
+      const err = await callOllama('x', { fetchImpl: replyWith(status, '{"error":"upstream"}') }).catch((e) => e);
+      expect(err).toBeInstanceOf(OllamaUnavailableError);
+      expect(deferralDetail(err)).not.toBeNull();
+      expect((err as Error).message).toContain(`HTTP ${status}`);
+    });
+  }
+
+  it('HTTP 500 with the model start-failure text defers', async () => {
+    const body = JSON.stringify({ error: 'error starting llama-server: exit status 2' });
+    const err = await callOllama('x', { fetchImpl: replyWith(500, body) }).catch((e) => e);
+    expect(err).toBeInstanceOf(OllamaUnavailableError);
+    expect(deferralDetail(err)).not.toBeNull();
+  });
+
+  it('the start-failure text matches case-insensitively', async () => {
+    const err = await callOllama('x', { fetchImpl: replyWith(500, 'Error Starting Llama-Server') }).catch((e) => e);
+    expect(err).toBeInstanceOf(OllamaUnavailableError);
+  });
+
+  it('HTTP 500 with another body counts as a failed attempt', async () => {
+    const err = await callOllama('x', { fetchImpl: replyWith(500, '{"error":"out of memory"}') }).catch((e) => e);
+    expect(err).not.toBeInstanceOf(OllamaUnavailableError);
+    expect(deferralDetail(err)).toBeNull();
+    expect((err as Error).message).toMatch(/HTTP 500/);
+  });
+
+  it('HTTP 404 counts as a failed attempt', async () => {
+    const err = await callOllama('x', { fetchImpl: replyWith(404, '{"error":"model not found"}') }).catch((e) => e);
+    expect(err).not.toBeInstanceOf(OllamaUnavailableError);
+    expect(deferralDetail(err)).toBeNull();
+  });
+
+  it('the deferral message carries the status and a body excerpt of at most 200 characters', async () => {
+    const err = await callOllama('x', { fetchImpl: replyWith(503, 'y'.repeat(500)) }).catch((e) => e);
+    const msg = (err as Error).message;
+    expect(msg).toContain('HTTP 503');
+    expect(msg).toContain('y'.repeat(200));
+    expect(msg).not.toContain('y'.repeat(201));
+  });
+
+  it('ollamaOutageHost reads the same host from a status deferral as from a code deferral', async () => {
+    const byCode = await callOllama('x', { fetchImpl: (async () => { throw refused(); }) as any }).catch((e) => e);
+    const byStatus = await callOllama('x', { fetchImpl: replyWith(503, 'error starting llama-server') }).catch((e) => e);
+    expect(ollamaOutageHost(deferralDetail(byStatus))).toBe('http://127.0.0.1:11434');
+    expect(ollamaOutageHost(deferralDetail(byStatus))).toBe(ollamaOutageHost(deferralDetail(byCode)));
+  });
+
+  it('a fetch rejection with no outage code names the cause code and message in the thrown error', async () => {
+    const original = Object.assign(new TypeError('fetch failed'), {
+      cause: Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' }),
+    });
+    const err = await callOllama('x', { fetchImpl: (async () => { throw original; }) as any }).catch((e) => e);
+    expect((err as Error).message).toContain('UND_ERR_SOCKET');
+    expect((err as Error).message).toContain('other side closed');
+    expect(deferralDetail(err)).toBeNull();
   });
 });
 

@@ -10,9 +10,9 @@
 - **Dormant files**: 60
   - **Orphaned (reachable from nothing)**: 15
   - **Test-only (only a test reaches them)**: 45
-- **Potentially unused exports**: 119
+- **Potentially unused exports**: 118
   - **Unreferenced anywhere**: 4
-  - **Referenced in their own module**: 115
+  - **Referenced in their own module**: 114
   - **Not classified**: 0
 
 ## Caveats
@@ -167,7 +167,6 @@ No other file imports these names, but their own module uses them.
 - `src/prune.ts`: `PruneOptions`, `PruneResult`
 - `src/stats.ts`: `IndexStats`
 - `src/summary-sentinel.ts`: `summaryFailPathFor`, `summaryPathFor`
-- `src/sync-banner.ts`: `SyncHeadlineTotals`
 - `src/topic-db.ts`: `TopicEdit`, `TopicEvent`, `TopicRange`, `TopicSession`, `TopicSessionStatus`, `TopicUnitHit`
 - `src/topic-format.ts`: `TopicFootnote`, `TopicLink`, `TopicOutlineItem`, `TopicUnit`
 - `src/topic-validate.ts`: `SLUG_PATTERN`
