@@ -600,6 +600,26 @@ describe('runLearnCli without a usable Claude Code executable', () => {
     expect(checked).toBe(0);
   });
 
+  for (const command of [['solve', '--split', 'train'], ['bootstrap'], ['improve']]) {
+    it(`learn ${command[0]} on the ollama backend with no local model exits 1 before the lock`, async () => {
+      const before = process.env.EPISODIC_MEMORY_LEARN_BACKEND;
+      process.env.EPISODIC_MEMORY_LEARN_BACKEND = 'ollama';
+      delete process.env.EPISODIC_MEMORY_LEARN_OLLAMA_MODEL;
+      process.env.EPISODIC_MEMORY_OLLAMA_MODEL = '';
+      const cap = capture();
+      let code: number;
+      try {
+        code = await runLearnCli(command, { ...cap.deps, dbs, claudePreflight: () => {} });
+      } finally {
+        if (before === undefined) delete process.env.EPISODIC_MEMORY_LEARN_BACKEND;
+        else process.env.EPISODIC_MEMORY_LEARN_BACKEND = before;
+      }
+      expect(code).toBe(1);
+      expect(cap.stderr()).toMatch(/ollama backend needs EPISODIC_MEMORY_LEARN_OLLAMA_MODEL/);
+      expect(latestRun(learning)).toBeNull();
+    });
+  }
+
   it('learn tasks --check runs no check, because the check calls no model', async () => {
     let checked = 0;
     const cap = capture();

@@ -9,7 +9,7 @@
  */
 
 import { ClaudeBinError } from './claude-bin.js';
-import { GpuReservedError, OllamaUnavailableError } from './ollama-backend.js';
+import { GpuReservedError, OllamaModelMissingError, OllamaUnavailableError } from './ollama-backend.js';
 
 /**
  * The Claude Code login failed: an expired OAuth token, a revoked key, or another HTTP 401.
@@ -58,7 +58,8 @@ export function deferralDetail(error: unknown): string | null {
     error instanceof GpuReservedError ||
     error instanceof ClaudeBinError ||
     error instanceof ClaudeAuthError ||
-    error instanceof OllamaUnavailableError
+    error instanceof OllamaUnavailableError ||
+    error instanceof OllamaModelMissingError
   ) {
     return error.detail;
   }

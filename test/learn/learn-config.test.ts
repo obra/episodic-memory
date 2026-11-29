@@ -56,10 +56,13 @@ describe('learnEnabled', () => {
 describe('learnConfig defaults', () => {
   it('returns every Global Constraints default with no env set', () => {
     expect(learnConfig()).toEqual({
+      backend: 'ollama',
+      ollamaModel: '',
       model: 'sonnet',
       approve: 'instructions',
       maxCalls: 200,
       maxUsd: 5,
+      heldOutMaxUsd: 5,
       maxMinutes: 60,
       maxTasks: 120,
       concurrency: 3,
@@ -139,6 +142,14 @@ describe('learnConfig parsing', () => {
   it('ignores a fractional value for a count', () => {
     process.env.EPISODIC_MEMORY_LEARN_MAX_TASKS = '2.5';
     expect(learnConfig().maxTasks).toBe(120);
+  });
+
+  it('gives the held-out evaluation its own USD cap, by default the training cap', () => {
+    process.env.EPISODIC_MEMORY_LEARN_MAX_USD = '3';
+    expect(learnConfig().heldOutMaxUsd).toBe(3);
+    process.env.EPISODIC_MEMORY_LEARN_HELDOUT_MAX_USD = '1.5';
+    expect(learnConfig().heldOutMaxUsd).toBe(1.5);
+    expect(learnConfig().maxUsd).toBe(3);
   });
 
   it('accepts a fractional USD budget', () => {

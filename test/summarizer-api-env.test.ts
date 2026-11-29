@@ -10,6 +10,8 @@ describe('getApiEnv', () => {
     'EPISODIC_MEMORY_API_TOKEN',
     'EPISODIC_MEMORY_API_TIMEOUT_MS',
     'ANTHROPIC_BASE_URL',
+    'ANTHROPIC_API_KEY',
+    'ANTHROPIC_AUTH_TOKEN',
   ];
   const prev: Record<string, string | undefined> = {};
 
@@ -28,8 +30,20 @@ describe('getApiEnv', () => {
     const env = getApiEnv();
     expect(env?.[SUMMARIZER_GUARD_ENV]).toBe('1');
     expect(env?.ANTHROPIC_BASE_URL).toBe('https://api.example.com/v1');
+    // EPISODIC_MEMORY_API_TOKEN is the one explicit opt-in token.
     expect(env?.ANTHROPIC_AUTH_TOKEN).toBe('tok');
     expect(env?.API_TIMEOUT_MS).toBe('5000');
+  });
+
+  it('never passes an Anthropic credential variable to the SDK subprocess, and keeps the parent env', () => {
+    for (const key of keys) prev[key] = process.env[key];
+    process.env.ANTHROPIC_API_KEY = 'test-not-a-key';
+    process.env.ANTHROPIC_AUTH_TOKEN = 'test-not-a-key';
+    const env = getApiEnv()!;
+    expect(env.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(env.ANTHROPIC_AUTH_TOKEN).toBeUndefined();
+    expect(Object.values(env)).not.toContain('test-not-a-key');
+    expect(process.env.ANTHROPIC_API_KEY).toBe('test-not-a-key');
   });
 
   it('ignores unsafe base URLs', () => {

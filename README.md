@@ -191,7 +191,7 @@ export EPISODIC_MEMORY_API_MODEL=opus
 # Override fallback model on error (default: sonnet)
 export EPISODIC_MEMORY_API_MODEL_FALLBACK=sonnet
 
-# Route through custom endpoint
+# Route through custom endpoint (the token is the only explicit opt-in; an inherited Anthropic key is never passed on)
 export EPISODIC_MEMORY_API_BASE_URL=https://your-endpoint.com/api/anthropic
 export EPISODIC_MEMORY_API_TOKEN=your-token
 
@@ -206,6 +206,8 @@ export EPISODIC_MEMORY_CODEX_MODEL=gpt-5.5
 ```
 
 These settings only affect episodic-memory's summarization calls, not your interactive Claude Code or Codex sessions.
+
+No Claude Agent SDK subprocess of this plugin inherits an Anthropic API key. The child environment never carries the `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` of the parent. The learn agent and the summary call stop when the SDK init message reports an API key as its credential source. The Claude backend therefore runs on the Claude subscription login (`claude auth login`).
 
 When a Claude summary call fails, the failure record keeps the status and the first 300 characters of the error text. Secrets in the text are redacted. A failed Claude Code login (HTTP 401, for example an expired OAuth token) defers the summaries, the digest, the topic job and the backfill. These steps stop at the first failed call and count no attempt, so the queue waits for the next run. Run `claude auth login` to sign in again. On the Ollama backend, a failed login of the Claude fallback counts as no fallback, and the Ollama error stands.
 
@@ -228,10 +230,10 @@ export EPISODIC_MEMORY_CLAUDE_BIN=/absolute/path/to/claude   # claude.exe on Win
 
 ### Local-model summarization (Ollama)
 
-Set the backend to `ollama` to summarize with a local model instead of billed API calls:
+The local backend is the default. `EPISODIC_MEMORY_SUMMARIZER_BACKEND=claude` selects the Claude subscription backend instead:
 
 ```bash
-export EPISODIC_MEMORY_SUMMARIZER_BACKEND=ollama
+export EPISODIC_MEMORY_SUMMARIZER_BACKEND=ollama        # default; claude selects the subscription backend
 export EPISODIC_MEMORY_OLLAMA_MODEL=qwen3.8:27b        # required; no default
 export EPISODIC_MEMORY_OLLAMA_URL=http://localhost:11434 # default
 ```
@@ -434,7 +436,10 @@ Every setting is read at call time and ignored when absent, not a positive numbe
 | `EPISODIC_MEMORY_LEARN_MODEL` | `sonnet` | Model for every learning call: solver, learner, judge and task generation. Falls back to `EPISODIC_MEMORY_API_MODEL_FALLBACK` (default `sonnet`) on error; the digest and summary models are unaffected |
 | `EPISODIC_MEMORY_LEARN_APPROVE` | `instructions` | Approval mode: `instructions` (instructions need `learn approve`; skills activate on validation), `all` (both need approval), `none` (both activate on validation) |
 | `EPISODIC_MEMORY_LEARN_MAX_CALLS` | `200` | Subprocess calls per run. The baseline is computed first; a run that cannot afford it refuses to start, and a run that spends past it stops with status `stopped` |
-| `EPISODIC_MEMORY_LEARN_MAX_USD` | `5` | USD spent per run. A run that reaches it starts no new subprocess and stops with status `stopped`. A call with no reported cost counts as the per-call cap. Calls already running finish, so a run can pass the cap by up to the concurrency times the per-call cap. The SDK-level cap per subprocess is fixed at $1. The final held-out measurement is not bounded |
+| `EPISODIC_MEMORY_LEARN_BACKEND` | `ollama` | Model backend of the learn agent calls. `ollama` runs the agent on a local model through the Anthropic Messages endpoint of `EPISODIC_MEMORY_OLLAMA_URL`, charges $0, and sends no call while the fleet GPU is reserved. `claude` runs the agent on the Claude subscription login. Neither backend uses an API key: the child environment never carries `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`, and a run stops when the SDK reports an API key as its credential source |
+| `EPISODIC_MEMORY_LEARN_OLLAMA_MODEL` | `EPISODIC_MEMORY_OLLAMA_MODEL` | Local model of the `ollama` backend. With no model, the learn agent call refuses to start |
+| `EPISODIC_MEMORY_LEARN_MAX_USD` | `5` | USD spent per run on training. Before each call, the run reserves the per-call cap ($1). The run refuses the call when the spent USD plus the reservations of the running calls plus the new reservation would pass the cap, and stops with status `stopped`. A call with no reported cost or a failed call counts as the per-call cap |
+| `EPISODIC_MEMORY_LEARN_HELDOUT_MAX_USD` | `EPISODIC_MEMORY_LEARN_MAX_USD` | USD cap of the final held-out measurement, enforced the same way. The report prints the held-out spend on its own line |
 | `EPISODIC_MEMORY_LEARN_MAX_MINUTES` | `60` | Wall-clock a real run is expected to fit. Not a hard stop. A live run refreshes its lock, so the 2-hour stale timeout of the lock reclaims only the lock of a stopped run |
 | `EPISODIC_MEMORY_LEARN_MAX_TASKS` | `120` | Tasks kept when generating a practice set |
 | `EPISODIC_MEMORY_LEARN_CONCURRENCY` | `3` | One global subprocess semaphore shared by every level, so depth never multiplies processes |

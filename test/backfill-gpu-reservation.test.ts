@@ -94,7 +94,7 @@ describe('backfillArchive under a GPU reservation', () => {
   });
 
   it('ignores the reservation for the claude backend', async () => {
-    delete process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND;
+    process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND = 'claude';
     const f = conv(archive(), 10);
     writeFileSync(reservation, JSON.stringify({ holder: 'Starship' }));
     summarizeMock.mockResolvedValue('a summary');

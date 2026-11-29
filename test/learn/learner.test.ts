@@ -665,6 +665,34 @@ describe('runLearn', () => {
     expect(solve.calls.filter(call => call.split === 'test')).toHaveLength(1);
   });
 
+  it('caps the USD spend of the held-out evaluation', async () => {
+    openFixture(['proj-a']);
+    addTask({ project: 'proj-a' });
+    for (let i = 0; i < 6; i++) addTask({ project: 'proj-a', split: 'test', kind: 'when', tier: 3 });
+    const inner = fakeSolve(() => true);
+    let heldOutCalls = 0;
+    const solve = async (solverDbs: LearnDbs, task: LearningTask, options: any) => {
+      // A priced call: reserve the per-call cap before the call, charge $0.40 after it.
+      options.budget?.spend(0.5);
+      options.budget?.charge(0.4, 0.5);
+      if (task.split === 'test') heldOutCalls += 1;
+      return inner.fn(solverDbs, task, { ...options, budget: undefined });
+    };
+    process.env.EPISODIC_MEMORY_LEARN_MAX_USD = '1';
+    try {
+      await runLearn(dbs, {
+        ...common({ budget: new CallBudget(200, 1) }),
+        solve: solve as any,
+        runAgent: fakeLearner(() => []).fn,
+        textModel: fakeTextModel().fn,
+      });
+    } finally {
+      delete process.env.EPISODIC_MEMORY_LEARN_MAX_USD;
+    }
+    // $0.40 a call under a $1 cap: the third call would pass the cap, so it is not sent.
+    expect(heldOutCalls).toBe(2);
+  });
+
   it('bounds the concurrency of child learners', async () => {
     const projects = ['proj-a', 'proj-b', 'proj-c', 'proj-d'];
     openFixture(projects);

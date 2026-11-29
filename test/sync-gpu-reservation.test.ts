@@ -88,7 +88,7 @@ describe('sync with the ollama backend under a GPU reservation', () => {
 
 describe('sync with the claude backend', () => {
   it('ignores the reservation, because the Claude backend does not use the GPU', async () => {
-    delete process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND;
+    process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND = 'claude';
     writeFileSync(reservation, JSON.stringify({ holder: 'Starship' }));
     summarizeMock.mockResolvedValue('<summary>Claude summary.</summary>');
 
@@ -99,7 +99,7 @@ describe('sync with the claude backend', () => {
   });
 
   it('reports no deferral', async () => {
-    delete process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND;
+    process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND = 'claude';
     writeFileSync(reservation, JSON.stringify({ holder: 'Starship' }));
     summarizeMock.mockResolvedValue('<summary>Claude summary.</summary>');
 
@@ -111,7 +111,7 @@ describe('sync with the claude backend', () => {
 
 describe('a reservation that appears during a summary', () => {
   it('is not counted as a failed attempt, so the attempt cap is never spent on it', async () => {
-    delete process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND;
+    process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND = 'claude';
     process.env.EPISODIC_MEMORY_MAX_SUMMARY_ATTEMPTS = '1'; // one real failure would give up for good
     summarizeMock.mockRejectedValueOnce(new GpuReservedError('Starship'));
 
@@ -126,7 +126,7 @@ describe('a reservation that appears during a summary', () => {
   });
 
   it('counts no attempt, reports the wait, and asks for no further summary in the same run', async () => {
-    delete process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND;
+    process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND = 'claude';
     writeConversation(sourceDir, 'proj', `${ID2}.jsonl`);
     summarizeMock.mockRejectedValue(new GpuReservedError('fleet GPU reserved by Starship'));
 

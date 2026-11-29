@@ -944,7 +944,7 @@ The codebase is organized into the following modules:
 
 ---
 
-### `src/ollama-backend.ts` - Local-model summarizer backend (Ollama). Opt-in with EPISODIC_MEMORY_SUMMARIZER_BACKEND=ollama.
+### `src/ollama-backend.ts` - Local-model summarizer backend (Ollama): the default. EPISODIC_MEMORY_SUMMARIZER_BACKEND=claude selects the Claude
 
 **Internal Dependencies:**
 | File | Imports | Type |

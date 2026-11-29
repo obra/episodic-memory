@@ -15,7 +15,7 @@
  * run with a single snapshot reports the same rate on both sides, because a
  * fabricated "before" of zero would read as a spectacular gain.
  */
-import { getRun, latestRun, listAttempts, passRate, } from './learning-db.js';
+import { getRun, latestRun, passRate, } from './learning-db.js';
 import { listActive, listCandidates } from './knowledge-db.js';
 /** The run's snapshots, oldest first. */
 function snapshotIds(db, runId) {
@@ -46,9 +46,27 @@ function splitReport(db, runId, snapshots, split) {
     }
     return { before, after, byKindTier };
 }
-function usedCalls(db, runId) {
-    const row = db.prepare('SELECT COUNT(*) AS n FROM learning_attempt WHERE run_id = ?').get(runId);
-    return Number(row?.n ?? 0);
+/** The calls and USD of a run's attempts, split by whether the task is in the held-out test split. */
+function spendBySplit(db, runId) {
+    const rows = db
+        .prepare('SELECT a.cost AS cost, t.split AS split FROM learning_attempt a ' +
+        'LEFT JOIN learning_task t ON t.id = a.task_id WHERE a.run_id = ?')
+        .all(runId);
+    const out = { train: { calls: 0, usd: 0 }, heldOut: { calls: 0, usd: 0 } };
+    for (const row of rows) {
+        const bucket = row.split === 'test' ? out.heldOut : out.train;
+        bucket.calls += 1;
+        let usd = 0;
+        try {
+            usd = Number(JSON.parse(row.cost ?? '{}')?.usd ?? 0);
+        }
+        catch {
+            usd = 0;
+        }
+        if (Number.isFinite(usd))
+            bucket.usd += usd;
+    }
+    return out;
 }
 function budgetNumber(budget, key) {
     const value = budget[key];
@@ -70,10 +88,7 @@ export async function buildReport(dbs, runId) {
     const childRows = dbs.learning
         .prepare('SELECT id FROM learning_run WHERE parent_run_id = ? ORDER BY started_at, rowid')
         .all(runId);
-    const usedUsd = listAttempts(dbs.learning, { runId }).reduce((sum, attempt) => {
-        const usd = Number(attempt.cost?.usd ?? 0);
-        return sum + (Number.isFinite(usd) ? usd : 0);
-    }, 0);
+    const spend = spendBySplit(dbs.learning, runId);
     const active = await listActive(dbs.store, ['instruction', 'skill'], project);
     const candidates = await listCandidates(dbs.store);
     // Reflections are recorded as the run writes them and are not activated by
@@ -90,9 +105,14 @@ export async function buildReport(dbs, runId) {
         rejected: run.rejections,
         budget: {
             maxCalls: budgetNumber(run.budget, 'maxCalls'),
-            usedCalls: usedCalls(dbs.learning, runId),
+            usedCalls: spend.train.calls,
             maxUsd: budgetNumber(run.budget, 'maxUsd'),
-            usedUsd,
+            usedUsd: spend.train.usd,
+        },
+        heldOut: {
+            usedCalls: spend.heldOut.calls,
+            maxUsd: budgetNumber(run.budget, 'heldOutMaxUsd'),
+            usedUsd: spend.heldOut.usd,
         },
         childRuns: childRows
             .map(row => getRun(dbs.learning, row.id))
@@ -156,6 +176,12 @@ export function formatReport(model, json) {
     lines.push('');
     lines.push(`budget: ${model.budget.usedCalls}/${model.budget.maxCalls ?? '?'} calls` +
         (model.budget.maxUsd !== null ? `, $${model.budget.usedUsd.toFixed(2)}/$${model.budget.maxUsd}` : ''));
+    if (model.heldOut.usedCalls > 0 || model.heldOut.maxUsd !== null) {
+        lines.push(`held-out budget: ${model.heldOut.usedCalls} calls` +
+            (model.heldOut.maxUsd !== null
+                ? `, $${model.heldOut.usedUsd.toFixed(2)}/$${model.heldOut.maxUsd}`
+                : `, $${model.heldOut.usedUsd.toFixed(2)}`));
+    }
     lines.push('');
     lines.push(`kept (${model.kept.length}):`);
     for (const entry of model.kept)

@@ -32,6 +32,7 @@ import type {
 } from './types.js';
 import { buildLearnToolServer } from './sdk-tools.js';
 import { runAgent, type PidRegistry } from './agent-runner.js';
+import { callEstimateUsd, LearnStop } from './agent-backend.js';
 import { solverSystemPrompt } from './prompts.js';
 
 /**
@@ -61,36 +62,49 @@ export class BudgetExhausted extends Error {
  * Not a semaphore: this bounds total spend, while the semaphore bounds
  * concurrency. A run needs both — one task at a time still costs a call each.
  *
- * `spend` refuses a call when either cap is reached. The caller reports the cost of each finished call with
- * `charge`. A call that is already running when the USD cap is reached still finishes, so a run with
- * concurrency N can pass the USD cap by up to N times the per-call SDK cap.
+ * `spend(estimateUsd)` refuses a call BEFORE it is sent when the call cap is reached, or when the USD
+ * spent, plus the estimates of the calls still running, plus this call's estimate would pass the USD cap.
+ * The estimate is the most the call can cost: the per-call SDK cap `maxBudgetUsd`. `spend` reserves the
+ * estimate. `charge(actual, estimate)` releases the reservation and adds the actual cost. Concurrent
+ * calls therefore cannot pass the cap together.
  */
 export class CallBudget {
   used = 0;
   usedUsd = 0;
+  /** The estimates of the calls that `spend` admitted and `charge` has not settled yet. */
+  reservedUsd = 0;
 
   constructor(
     public readonly max: number,
     public readonly maxUsd: number = Number.POSITIVE_INFINITY
   ) {}
 
-  /** Take one call, or throw when the call cap or the USD cap is already reached. */
-  spend(): void {
-    if (this.usedUsd >= this.maxUsd) {
+  /**
+   * Take one call and reserve its estimated maximum cost.
+   * Throws `BudgetExhausted` when the call cap is reached, or when the call could pass the USD cap.
+   */
+  spend(estimateUsd = 0): void {
+    const estimate = Number.isFinite(estimateUsd) && estimateUsd > 0 ? estimateUsd : 0;
+    const committed = this.usedUsd + this.reservedUsd;
+    if (committed >= this.maxUsd || committed + estimate > this.maxUsd) {
       throw new BudgetExhausted(this.max, { used: this.usedUsd, max: this.maxUsd });
     }
     if (this.used >= this.max) throw new BudgetExhausted(this.max);
     this.used += 1;
+    this.reservedUsd += estimate;
   }
 
-  /** Add the USD cost of one finished call. */
-  charge(usd: number): void {
+  /** Settle one call: release its reserved estimate and add its actual USD cost. */
+  charge(usd: number, reservedUsd = 0): void {
+    if (Number.isFinite(reservedUsd) && reservedUsd > 0) {
+      this.reservedUsd = Math.max(0, this.reservedUsd - reservedUsd);
+    }
     if (Number.isFinite(usd) && usd > 0) this.usedUsd += usd;
   }
 
   /** True when the next `spend` would throw. */
   exhausted(): boolean {
-    return this.used >= this.max || this.usedUsd >= this.maxUsd;
+    return this.used >= this.max || this.usedUsd + this.reservedUsd >= this.maxUsd;
   }
 
   remaining(): number {
@@ -216,8 +230,11 @@ export async function solveTask(
   let cost: Cost = { turns: 0, inputTokens: 0, outputTokens: 0, usd: null };
   let outcome: AttemptOutcome = 'error';
 
+  const perCallCapUsd = options.maxBudgetUsd ?? 1;
+  const estimateUsd = callEstimateUsd(perCallCapUsd);
+  let settled = false;
   try {
-    options.budget?.spend();
+    options.budget?.spend(estimateUsd);
     const result = await semaphore.run(() =>
       runAgentFn({
         prompt: task.prompt,
@@ -225,19 +242,22 @@ export async function solveTask(
         server,
         allowPropose: false,
         maxTurns: options.maxTurns ?? 12,
-        maxBudgetUsd: options.maxBudgetUsd ?? 1,
+        maxBudgetUsd: perCallCapUsd,
         timeoutMs: options.timeoutMs ?? 300_000,
         model: options.model,
         pids: options.pids,
       })
     );
-    options.budget?.charge(callCostUsd(result.cost, options.maxBudgetUsd ?? 1));
+    settled = true;
+    options.budget?.charge(callCostUsd(result.cost, estimateUsd), estimateUsd);
     text = result.text;
     trace = result.trace;
     cost = result.cost;
     outcome = result.outcome;
   } catch (error) {
-    if (error instanceof BudgetExhausted) throw error;
+    if (error instanceof BudgetExhausted || error instanceof LearnStop) throw error;
+    // The call was admitted and failed with no reply: its cost is unknown, so charge its estimate.
+    if (!settled) options.budget?.charge(estimateUsd, estimateUsd);
     outcome = 'error';
     text = `Solver failed: ${error instanceof Error ? error.message : String(error)}`;
   }

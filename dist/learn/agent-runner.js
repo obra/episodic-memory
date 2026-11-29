@@ -19,6 +19,7 @@ import { query as sdkQuery, } from '@anthropic-ai/claude-agent-sdk';
 import { getApiEnv } from '../summarizer.js';
 import { claudeExecutableOption } from '../claude-bin.js';
 import { learnConfig } from './learn-config.js';
+import { announceBackend, assertGpuFree, assertNotRefused, recordRefusal, isApiKeySource, learnAgentEnv, learnAgentModel, LearnStop, } from './agent-backend.js';
 import { servedToolNames } from './sdk-tools.js';
 /** The tool names an isolated agent may never reach. */
 export const DISALLOWED_TOOLS = [
@@ -48,7 +49,7 @@ export function buildAgentQueryOptions(args) {
         model: args.model,
         maxTurns: args.maxTurns,
         maxBudgetUsd: args.maxBudgetUsd,
-        env: getApiEnv() ?? {},
+        env: learnAgentEnv(getApiEnv() ?? {}, args.backend ?? learnConfig().backend),
         tools: [],
         disallowedTools: [...DISALLOWED_TOOLS],
         strictMcpConfig: true,
@@ -341,6 +342,12 @@ export async function runAgent(options) {
     const timeoutMs = options.timeoutMs > 0 ? options.timeoutMs : DEFAULT_TIMEOUT_MS;
     // Resolve the executable before the tracker starts, so a ClaudeBinError leaves nothing running.
     const executable = options.executable ?? claudeExecutableOption();
+    const config = learnConfig();
+    const backend = config.backend;
+    // A missing local model or a held GPU reservation stops the run before any call is sent.
+    const model = learnAgentModel(backend, config.ollamaModel, options.model);
+    assertGpuFree(backend);
+    assertNotRefused();
     // A poll that every concurrent run shares tracks the spawn tree. The SDK exposes no PID accessor.
     // The tracker finds the direct `claude` child by its parent (the current process). The tracker
     // finds the plumbing below that child by its command line. A run with no `pids` option lists nothing.
@@ -363,10 +370,11 @@ export async function runAgent(options) {
                 allowPropose: options.allowPropose,
                 maxTurns: options.maxTurns,
                 maxBudgetUsd: options.maxBudgetUsd,
-                model: options.model,
+                model,
                 abortController: controller,
                 systemPrompt: options.systemPrompt,
                 executable,
+                backend,
             }),
         })) {
             // A live SDK call throws on abort; an injected stream may not, so the
@@ -376,6 +384,13 @@ export async function runAgent(options) {
             const typed = message;
             if (typed?.type === 'system' && typed?.subtype === 'init') {
                 toolsSeen = Array.isArray(typed.tools) ? typed.tools.map(String) : [];
+                announceBackend(backend, model, typed.apiKeySource);
+                if (isApiKeySource(typed.apiKeySource)) {
+                    // The init message comes before the first model request, so aborting here sends nothing billable.
+                    controller.abort();
+                    throw recordRefusal(`the agent subprocess reported apiKeySource=${String(typed.apiKeySource)}; ` +
+                        'learn never bills an API key, so the run stops');
+                }
                 continue;
             }
             if (typed?.type === 'assistant') {
@@ -427,6 +442,8 @@ export async function runAgent(options) {
             outcome = 'error';
     }
     catch (error) {
+        if (error instanceof LearnStop)
+            throw error;
         if (controller.signal.aborted || error instanceof AbortMarker) {
             outcome = 'aborted';
             text = `Agent run timed out after ${timeoutMs}ms.`;
@@ -444,5 +461,8 @@ export async function runAgent(options) {
         clearTimeout(timer);
         leaveTracker?.();
     }
+    // A local model costs no money. The SDK still prices the tokens at a Claude list price, so the cost is set to $0.
+    if (backend === 'ollama')
+        cost = { ...cost, usd: 0 };
     return { text, trace, cost, outcome, toolsSeen };
 }

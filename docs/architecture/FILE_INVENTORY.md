@@ -96,6 +96,8 @@ This report lists each source file that the map census finds, with a disposition
 | `src/indexer.ts` | episodic-memory | src | reachable | 478 |
 | `src/learn-cli.ts` | episodic-memory | src | orphan | 102 |
 | `src/learn/agent-runner.ts` | episodic-memory | src | test-only | 568 |
+| `src/learn/agent-backend.ts` | episodic-memory | src | test-only | 104 |
+| `src/credential-env.ts` | episodic-memory | src | test-only | 30 |
 | `src/learn/bootstrap.ts` | episodic-memory | src | test-only | 851 |
 | `src/learn/cited-ids.ts` | episodic-memory | src | test-only | 267 |
 | `src/learn/cli-main.ts` | episodic-memory | src | test-only | 889 |

@@ -85,6 +85,35 @@ describe('summarizeConversation Claude path', () => {
     expect((queryMock.mock.calls[0][0] as any).prompt).toContain('streaming parser');
   });
 
+  it('refuses the call when the SDK init reports an API key, before any result is read', async () => {
+    let resultRead = false;
+    queryMock.mockImplementationOnce(() =>
+      (async function* () {
+        yield { type: 'system', subtype: 'init', apiKeySource: 'ANTHROPIC_API_KEY' };
+        resultRead = true;
+        yield RESULT_SUCCESS('<summary>billed</summary>');
+      })(),
+    );
+    const { ClaudeAuthError } = await import('../src/deferral.js');
+    await expect(summarizeConversation(exchanges)).rejects.toBeInstanceOf(ClaudeAuthError);
+    expect(resultRead).toBe(false);
+  });
+
+  it('runs on the subscription login (apiKeySource oauth) and passes no credential variable', async () => {
+    process.env.ANTHROPIC_API_KEY = 'test-not-a-key';
+    try {
+      queryMock.mockImplementationOnce(() =>
+        sdkMessages([{ type: 'system', subtype: 'init', apiKeySource: 'oauth' }, RESULT_SUCCESS('<summary>ok</summary>')]),
+      );
+      expect(await summarizeConversation(exchanges)).toBe('ok');
+      const opts = (queryMock.mock.calls[0][0] as any).options;
+      expect(opts.env.ANTHROPIC_API_KEY).toBeUndefined();
+      expect(opts.env.ANTHROPIC_AUTH_TOKEN).toBeUndefined();
+    } finally {
+      delete process.env.ANTHROPIC_API_KEY;
+    }
+  });
+
   it('runs the summarizer subprocess in isolation (settingSources [], no MCP servers)', async () => {
     queryMock.mockImplementationOnce(() =>
       sdkMessages([RESULT_SUCCESS('<summary>ok</summary>')]),

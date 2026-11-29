@@ -1,5 +1,6 @@
 /**
- * Local-model summarizer backend (Ollama). Opt-in with EPISODIC_MEMORY_SUMMARIZER_BACKEND=ollama.
+ * Local-model summarizer backend (Ollama): the default. EPISODIC_MEMORY_SUMMARIZER_BACKEND=claude selects the Claude
+ * subscription backend instead.
  *
  * WHY. Thousands of archived conversations have no summary, and summarising them through the
  * Claude SDK is thousands of billed calls. A local model does the same job at no cost; the summary
@@ -18,6 +19,24 @@
 import { validateApiBaseUrl } from './api-endpoint.js';
 import { gpuReservationBlock } from './gpu-reservation.js';
 import { envPositiveInt, OLLAMA_MAX_PROMPT_CHARS_DEFAULT } from './constants.js';
+
+/**
+ * The ollama backend has no model: `EPISODIC_MEMORY_OLLAMA_MODEL` is unset or blank.
+ * The ollama backend is the default, so an unconfigured install defers its summaries and counts no attempt.
+ */
+export class OllamaModelMissingError extends Error {
+  /** The one-line reason for the logs and the sync report. */
+  readonly detail: string;
+
+  constructor() {
+    const detail =
+      'EPISODIC_MEMORY_OLLAMA_MODEL is required for the ollama summarizer backend (the default); ' +
+      'set a local model, or set EPISODIC_MEMORY_SUMMARIZER_BACKEND=claude';
+    super(detail);
+    this.name = 'OllamaModelMissingError';
+    this.detail = detail;
+  }
+}
 
 /**
  * Another agent reserves the shared GPU.
@@ -127,14 +146,15 @@ export class OllamaUnavailableError extends Error {
 }
 
 /**
- * Returns `ollama` when `EPISODIC_MEMORY_SUMMARIZER_BACKEND` is `ollama`, ignoring letter case and surrounding spaces.
+ * Returns `claude` when `EPISODIC_MEMORY_SUMMARIZER_BACKEND` is `claude`, ignoring letter case and surrounding spaces.
  *
- * Returns `claude` for every other value, including an unset variable.
+ * Returns `ollama` (the local default) for every other value, including an unset variable.
+ * The claude backend runs on the Claude subscription login only; no backend bills an API key.
  */
 export function summarizerBackend(): 'claude' | 'ollama' {
-  return (process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND || '').trim().toLowerCase() === 'ollama'
-    ? 'ollama'
-    : 'claude';
+  return (process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND || '').trim().toLowerCase() === 'claude'
+    ? 'claude'
+    : 'ollama';
 }
 
 /** Drop <think>...</think> blocks that a reasoning model may emit before its answer. */
@@ -187,9 +207,7 @@ export async function callOllama(prompt: string, opts: OllamaCallOptions = {}): 
   const reserved = gpuReservationBlock();
   if (reserved) throw new GpuReservedError(reserved);
   const model = ollamaModelName();
-  if (!model) {
-    throw new Error('EPISODIC_MEMORY_OLLAMA_MODEL is required for the ollama summarizer backend');
-  }
+  if (!model) throw new OllamaModelMissingError();
   const check = validateApiBaseUrl(process.env.EPISODIC_MEMORY_OLLAMA_URL || 'http://localhost:11434');
   if (!check.ok) {
     throw new Error(`EPISODIC_MEMORY_OLLAMA_URL rejected: ${check.reason}`);

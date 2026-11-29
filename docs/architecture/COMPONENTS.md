@@ -41,7 +41,7 @@ The adapter differs from better-sqlite3 in these ways:
 - Every connection turns on foreign key enforcement.
 - The first load of `node:sqlite` writes an experimental warning. The adapter drops that one warning and passes every other warning through.
 
-A failed load of `node:sqlite` below the floor throws the floor message (`sqliteLoadError`); below Node 22.13.0 the module needs a flag. The constructor calls `requireTransactionState`. A Node version below 22.16.0 has no `DatabaseSync.isTransaction`. The constructor then closes the handle and throws an error that names the floor.
+A failed load of `node:sqlite` below the floor throws the floor message (`sqliteLoadError`); below Node 22.15.0 the module needs a flag. The constructor calls `requireTransactionState`. A Node version below 22.16.0 has no `DatabaseSync.isTransaction`. The constructor then closes the handle and throws an error that names the floor.
 
 ### `src/db.ts`
 
@@ -119,7 +119,7 @@ Produces conversation summaries. The default backend is the Claude Agent SDK. Th
 
 ### `src/ollama-backend.ts`
 
-An opt-in local backend. `EPISODIC_MEMORY_SUMMARIZER_BACKEND=ollama` selects it. It checks the GPU reservation and raises `GpuReservedError` when another agent holds the GPU.
+The default local backend. `EPISODIC_MEMORY_SUMMARIZER_BACKEND=claude` selects the Claude subscription backend instead. It checks the GPU reservation and raises `GpuReservedError` when another agent holds the GPU.
 
 ### `src/claude-bin.ts`
 
@@ -239,7 +239,7 @@ The feature is off unless `EPISODIC_MEMORY_LEARN` is on. `LEARN.md` gives the fu
 | Safety | `pii-redactor.ts`, `learned-text-screen.ts`, `cited-ids.ts`, `knowledge-gate.ts` | Redact PII, screen for injection, check citations, and gate each proposal. |
 | Storage | `knowledge-store.ts`, `knowledge-db.ts`, `learning-store.ts`, `learning-db.ts`, `types.ts`, `entry-order.ts` | The knowledge entries, snapshots, runs, tasks and attempts. `entry-order.ts` holds the two sort orders of the entries. |
 | Injection | `learn-inject.ts`, `learned-block.ts`, `skills-tool.ts` | Render the learned block, persist it per project, and serve the `skills` tool. |
-| Practice | `tasks.ts`, `prng.ts`, `solver.ts`, `grade.ts`, `agent-runner.ts`, `sdk-tools.ts`, `learn-handlers.ts`, `semaphore.ts`, `prompts.ts` | Generate tasks, solve them in isolated agent subprocesses, and grade the answers by rule. |
+| Practice | `tasks.ts`, `prng.ts`, `solver.ts`, `grade.ts`, `agent-runner.ts`, `agent-backend.ts`, `sdk-tools.ts`, `learn-handlers.ts`, `semaphore.ts`, `prompts.ts` | Generate tasks, solve them in isolated agent subprocesses, and grade the answers by rule. |
 | Learning loop | `bootstrap.ts`, `learner.ts`, `leaf-learner.ts`, `validate.ts` | Bootstrap first knowledge, then run rounds that split failures, learn per subset, merge and reflect. |
 | Operation | `cli-main.ts`, `learn-lock.ts`, `report.ts`, `export.ts`, `usage.ts` | Subcommands, the one-run lock, reports, and export to a `SKILL.md` tree. `usage.ts` holds `LEARN_USAGE` and `LEARN_OPTIONS_BY_COMMAND`. `learnOptionRefusal` finds the first option that a subcommand does not read, and the command then exits 2. A subcommand that starts Claude Code checks the executable before it takes the lock, and exits 1 with no run when none is usable. |
 
@@ -254,10 +254,10 @@ Regenerate: `repo-tools map . --out=<dir>` · Check: `repo-tools check . --docs=
 
 | Claim | Value | Source |
 |---|---|---|
-| totalSourceFiles | 331 | repo-tools map |
-| totalClasses | 13 | repo-tools map |
+| totalSourceFiles | 334 | repo-tools map |
+| totalClasses | 15 | repo-tools map |
 | totalInterfaces | 165 | repo-tools map |
-| totalFunctions | 437 | repo-tools map |
-| totalConstants | 100 | repo-tools map |
+| totalFunctions | 448 | repo-tools map |
+| totalConstants | 102 | repo-tools map |
 
 The tool names, the table names and the model name come from a direct reading of `src/mcp-server.ts`, `src/db.ts` and `src/embeddings.ts`. They are not `repo-tools map` metrics.

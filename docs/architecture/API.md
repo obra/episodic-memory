@@ -149,7 +149,7 @@ A `src` export that the barrel does not re-export is internal to the package, ev
 | `EPISODIC_MEMORY_REDACT_SECRETS` | Turns on secret redaction for indexed and returned text. |
 | `EPISODIC_MEMORY_INCLUDE_SUMMARY` | Set to `0` to hide summaries in search results. |
 | `EPISODIC_MEMORY_MAX_READ_BYTES`, `_MAX_MESSAGE_BYTES`, `_MAX_SUMMARY_BYTES`, `_MAX_SUMMARY_DISPLAY_CHARS`, `_SUMMARY_LIMIT` | Size caps. |
-| `EPISODIC_MEMORY_SUMMARIZER_BACKEND` | Selects the summary backend. `ollama` selects the local backend. |
+| `EPISODIC_MEMORY_SUMMARIZER_BACKEND` | Selects the summary backend. `ollama` (the default) selects the local backend. `claude` selects the Claude subscription backend. |
 | `EPISODIC_MEMORY_API_MODEL`, `_API_MODEL_FALLBACK`, `_API_BASE_URL`, `_API_TOKEN`, `_API_TIMEOUT_MS` | Summarizer API settings. |
 | `EPISODIC_MEMORY_OLLAMA_URL`, `_OLLAMA_MODEL`, `_OLLAMA_MAX_PROMPT_CHARS` | Local backend settings. |
 | `EPISODIC_MEMORY_CODEX_BIN`, `_CODEX_MODEL`, `_CODEX_SUMMARY_TIMEOUT_MS` | Codex summarizer settings. `_CODEX_MODEL` selects the model of the Codex fork. Without `_CODEX_MODEL`, the fork sends no model. |
@@ -171,7 +171,7 @@ Regenerate: `repo-tools map . --out=<dir>` · Check: `repo-tools check . --docs=
 
 | Claim | Value | Source |
 |---|---|---|
-| totalExports | 767 | repo-tools map |
-| totalSourceFiles | 331 | repo-tools map |
+| totalExports | 785 | repo-tools map |
+| totalSourceFiles | 334 | repo-tools map |
 
 `totalExports` counts every export in the repository, including test and tool files. The library barrel lists only the exports that `src/index.ts` re-exports. The tool schemas come from `src/mcp-schemas.ts`. The command names come from `cli/episodic-memory.js`. The variable names come from a search for `EPISODIC_MEMORY_` in `src/` and `cli/`. None of these facts is a `repo-tools map` metric.

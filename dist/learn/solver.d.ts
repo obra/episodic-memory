@@ -42,20 +42,27 @@ export declare class BudgetExhausted extends Error {
  * Not a semaphore: this bounds total spend, while the semaphore bounds
  * concurrency. A run needs both — one task at a time still costs a call each.
  *
- * `spend` refuses a call when either cap is reached. The caller reports the cost of each finished call with
- * `charge`. A call that is already running when the USD cap is reached still finishes, so a run with
- * concurrency N can pass the USD cap by up to N times the per-call SDK cap.
+ * `spend(estimateUsd)` refuses a call BEFORE it is sent when the call cap is reached, or when the USD
+ * spent, plus the estimates of the calls still running, plus this call's estimate would pass the USD cap.
+ * The estimate is the most the call can cost: the per-call SDK cap `maxBudgetUsd`. `spend` reserves the
+ * estimate. `charge(actual, estimate)` releases the reservation and adds the actual cost. Concurrent
+ * calls therefore cannot pass the cap together.
  */
 export declare class CallBudget {
     readonly max: number;
     readonly maxUsd: number;
     used: number;
     usedUsd: number;
+    /** The estimates of the calls that `spend` admitted and `charge` has not settled yet. */
+    reservedUsd: number;
     constructor(max: number, maxUsd?: number);
-    /** Take one call, or throw when the call cap or the USD cap is already reached. */
-    spend(): void;
-    /** Add the USD cost of one finished call. */
-    charge(usd: number): void;
+    /**
+     * Take one call and reserve its estimated maximum cost.
+     * Throws `BudgetExhausted` when the call cap is reached, or when the call could pass the USD cap.
+     */
+    spend(estimateUsd?: number): void;
+    /** Settle one call: release its reserved estimate and add its actual USD cost. */
+    charge(usd: number, reservedUsd?: number): void;
     /** True when the next `spend` would throw. */
     exhausted(): boolean;
     remaining(): number;

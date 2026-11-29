@@ -14,6 +14,7 @@
  * the cost, and an outcome that says whether the attempt may be graded at all.
  */
 import { type McpSdkServerConfigWithInstance, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
+import { type LearnBackend } from './learn-config.js';
 import type { AttemptOutcome, Cost, TraceStep } from './types.js';
 /** The tool names an isolated agent may never reach. */
 export declare const DISALLOWED_TOOLS: string[];
@@ -41,6 +42,8 @@ export interface BuildAgentQueryOptionsArgs {
     executable?: {
         pathToClaudeCodeExecutable?: string;
     };
+    /** The model backend. The default is the configured `EPISODIC_MEMORY_LEARN_BACKEND`. */
+    backend?: LearnBackend;
 }
 /**
  * The options object handed to the SDK's `query()`.

@@ -11,12 +11,31 @@ const okFetch = (body: any, capture?: any[]) => (async (url: string, init: any) 
   return { ok: true, status: 200, json: async () => body } as any;
 }) as any;
 
+describe('a missing ollama model', () => {
+  it('defers the call instead of failing it, so an unconfigured install counts no attempt', async () => {
+    const saved = process.env.EPISODIC_MEMORY_OLLAMA_MODEL;
+    process.env.EPISODIC_MEMORY_OLLAMA_MODEL = '';
+    try {
+      const { OllamaModelMissingError } = await import('../src/ollama-backend.js');
+      const { deferralDetail } = await import('../src/deferral.js');
+      const error = await callOllama('prompt').catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(OllamaModelMissingError);
+      expect(deferralDetail(error)).toMatch(/EPISODIC_MEMORY_OLLAMA_MODEL is required/);
+    } finally {
+      if (saved === undefined) delete process.env.EPISODIC_MEMORY_OLLAMA_MODEL;
+      else process.env.EPISODIC_MEMORY_OLLAMA_MODEL = saved;
+    }
+  });
+});
+
 describe('summarizerBackend', () => {
-  it('defaults to claude and selects ollama only when asked', () => {
+  it('defaults to the local ollama backend and selects claude only when asked', () => {
     delete process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND;
-    expect(summarizerBackend()).toBe('claude');
-    process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND = 'OLLAMA';
     expect(summarizerBackend()).toBe('ollama');
+    process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND = 'something-else';
+    expect(summarizerBackend()).toBe('ollama');
+    process.env.EPISODIC_MEMORY_SUMMARIZER_BACKEND = ' CLAUDE ';
+    expect(summarizerBackend()).toBe('claude');
   });
 });
 

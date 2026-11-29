@@ -194,6 +194,23 @@ function claudeReady(deps: LearnCliDeps): boolean {
   }
 }
 
+/**
+ * True when the learn agent backend has a model. The ollama backend (the default) needs a local model.
+ * An injected `runAgent` uses no backend, so it needs no model.
+ */
+function agentModelReady(deps: LearnCliDeps): boolean {
+  if (deps.runAgent) return true;
+  const config = learnConfig();
+  if (config.backend === 'ollama' && !config.ollamaModel) {
+    deps.stderr(
+      'episodic-memory learn: the ollama backend needs EPISODIC_MEMORY_LEARN_OLLAMA_MODEL or ' +
+        'EPISODIC_MEMORY_OLLAMA_MODEL (or set EPISODIC_MEMORY_LEARN_BACKEND=claude); nothing ran\n'
+    );
+    return false;
+  }
+  return true;
+}
+
 /** Run `fn` under the learn lock, turning a held lock into exit code 1. */
 async function underLock(
   deps: LearnCliDeps,
@@ -250,7 +267,7 @@ async function commandSolve(dbs: LearnDbs, argv: string[], deps: LearnCliDeps): 
   const config = learnConfig();
   const split = optionValue(argv, 'split') === 'test' ? 'test' : 'train';
   const explicitSnapshot = optionNumber(argv, 'snapshot');
-  if (!claudeReady(deps)) return 1;
+  if (!claudeReady(deps) || !agentModelReady(deps)) return 1;
 
   return underLock(deps, async pids => {
     const refusal = baselineRefusal(baselineCallCount(dbs.learning), config.maxCalls);
@@ -362,7 +379,7 @@ async function exportAfterRun(dbs: LearnDbs, deps: LearnCliDeps): Promise<void> 
 async function commandBootstrap(dbs: LearnDbs, argv: string[], deps: LearnCliDeps): Promise<number> {
   const config = learnConfig();
   const seed = optionNumber(argv, 'seed') ?? 1;
-  if (!claudeReady(deps)) return 1;
+  if (!claudeReady(deps) || !agentModelReady(deps)) return 1;
 
   return underLock(deps, async pids => {
     const refusal = baselineRefusal(baselineCallCount(dbs.learning, 2), config.maxCalls);
@@ -428,7 +445,7 @@ async function commandImprove(dbs: LearnDbs, argv: string[], deps: LearnCliDeps)
   const dryRun = hasFlag(argv, 'dry-run');
   const rounds = optionNumber(argv, 'rounds') ?? config.rounds;
   // A dry run still solves the baseline, so the run starts Claude Code processes.
-  if (!claudeReady(deps)) return 1;
+  if (!claudeReady(deps) || !agentModelReady(deps)) return 1;
 
   return underLock(deps, async pids => {
     const baseline = listTasks(dbs.learning, {

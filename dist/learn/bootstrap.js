@@ -38,6 +38,7 @@ import { activate, createSnapshot, insertKnowledgeEntry, DuplicateEntry, } from 
 import { gateEntry } from './knowledge-gate.js';
 import { createSemaphore, globalAgentSemaphore } from './semaphore.js';
 import { BudgetExhausted, callCostUsd, solveMany } from './solver.js';
+import { callEstimateUsd, LearnStop } from './agent-backend.js';
 import { buildLearnToolServer } from './sdk-tools.js';
 import { runAgent } from './agent-runner.js';
 import { BOOTSTRAP_SKILL_SLUGS, bootstrapperBrief, bootstrapperSystemPrompt, mergeInstructionPrompt, reflectPrompt, } from './prompts.js';
@@ -261,8 +262,11 @@ export async function runBootstrap(dbs, options) {
         // 1. Bootstrappers, one per eligible project, bounded.
         const perProjectResults = await mapBounded(projects, concurrency, async (stats) => {
             const proposals = [];
+            // The most one bootstrapper call can cost: its per-call SDK cap, reserved before the call.
+            const perCallCapUsd = 1;
+            const estimateUsd = callEstimateUsd(perCallCapUsd);
             try {
-                budget.spend();
+                budget.spend(estimateUsd);
             }
             catch (error) {
                 if (error instanceof BudgetExhausted)
@@ -275,6 +279,7 @@ export async function runBootstrap(dbs, options) {
                 allowPropose: true,
                 onPropose: proposal => proposals.push(proposal),
             });
+            let settled = false;
             // The global limiter bounds every subprocess in the process; the stage's
             // own bound (`opts.concurrency`) is the tighter of the two in a test.
             try {
@@ -289,18 +294,21 @@ export async function runBootstrap(dbs, options) {
                     server,
                     allowPropose: true,
                     maxTurns: config.learnerMaxTurns,
-                    maxBudgetUsd: 1,
+                    maxBudgetUsd: perCallCapUsd,
                     timeoutMs: 300_000,
                     model,
                     pids: options.pids,
                 }));
-                budget.charge(callCostUsd(reply?.cost, 1));
+                settled = true;
+                budget.charge(callCostUsd(reply?.cost, estimateUsd), estimateUsd);
             }
             catch (error) {
+                if (!settled)
+                    budget.charge(estimateUsd, estimateUsd);
                 // One project's bootstrapper failing is not the run failing: the other
                 // projects' proposals are still worth gating. A spend exhaustion is
                 // different — it stops the measuring stage, which the caller sees.
-                if (error instanceof BudgetExhausted)
+                if (error instanceof BudgetExhausted || error instanceof LearnStop)
                     throw error;
                 return {
                     project: stats.project,

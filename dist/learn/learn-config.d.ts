@@ -12,15 +12,30 @@
  */
 export type LearnApproveMode = 'instructions' | 'all' | 'none';
 /**
+ * The model backend of the learn agent calls.
+ * `ollama` (the default) runs the agent on a local model.
+ * `claude` (opt-in) runs it on the Claude subscription login. No backend ever uses an API key.
+ */
+export type LearnBackend = 'ollama' | 'claude';
+/**
  * The settings of one learning run, as `learnConfig` reads them from the `EPISODIC_MEMORY_LEARN_*` variables.
  *
  * Each field has a default. A variable that is missing, empty or invalid leaves its default in place.
  */
 export interface LearnConfig {
+    /** `EPISODIC_MEMORY_LEARN_BACKEND`: `ollama` (default) or `claude`. */
+    backend: LearnBackend;
+    /**
+     * The local model of the `ollama` backend: `EPISODIC_MEMORY_LEARN_OLLAMA_MODEL`, else
+     * `EPISODIC_MEMORY_OLLAMA_MODEL`. Empty when neither is set; the ollama backend then refuses to run.
+     */
+    ollamaModel: string;
     model: string;
     approve: LearnApproveMode;
     maxCalls: number;
     maxUsd: number;
+    /** The USD cap of the held-out evaluation, separate from the training cap `maxUsd`. */
+    heldOutMaxUsd: number;
     maxMinutes: number;
     maxTasks: number;
     concurrency: number;

@@ -13,6 +13,8 @@ import { join } from 'node:path';
 /** The pinned variables. Every other `EPISODIC_MEMORY_*` variable is absent in a test. */
 export const TEST_ENV: Readonly<Record<string, string>> = {
   EPISODIC_MEMORY_SUMMARIZER_BACKEND: 'claude',
+  // The learn agent tests use fakes of the SDK. A test of the ollama backend sets the backend itself.
+  EPISODIC_MEMORY_LEARN_BACKEND: 'claude',
   EPISODIC_MEMORY_OLLAMA_URL: 'http://127.0.0.1:9', // port 9 is closed: no request can succeed
   EPISODIC_MEMORY_OLLAMA_MODEL: '', // blank counts as unset; a test that needs a model sets a model
   // A test that does not set its own config directory writes to this folder, never to the live data.

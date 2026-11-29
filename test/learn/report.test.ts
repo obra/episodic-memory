@@ -177,7 +177,10 @@ describe('buildReport', () => {
     const model = await buildReport(dbs, runId);
 
     expect(model.budget.maxCalls).toBe(40);
-    expect(model.budget.usedCalls).toBe(3);
+    // Two training attempts; the held-out attempt is reported on its own line.
+    expect(model.budget.usedCalls).toBe(2);
+    expect(model.heldOut.usedCalls).toBe(1);
+    expect(model.heldOut.usedUsd).toBeCloseTo(0.05);
     expect(model.childRuns).toHaveLength(1);
     expect(model.childRuns[0].project).toBe('proj-b');
     expect(model.reflections).toHaveLength(1);
@@ -282,7 +285,8 @@ describe('formatReport', () => {
     expect(text).toContain('navigation');
     expect(text).toContain('bad-skill: screened: url');
     expect(text).toMatch(/budget/i);
-    expect(text).toContain('3/40');
+    expect(text).toContain('budget: 2/40 calls, $0.10/$2');
+    expect(text).toContain('held-out budget: 1 calls, $0.05');
   });
 
   it('--json emits parseable JSON with the same content', async () => {

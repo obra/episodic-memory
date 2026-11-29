@@ -25,7 +25,10 @@ export interface CodexSummarizerCommand {
  *
  * The function reads these variables:
  * - EPISODIC_MEMORY_API_BASE_URL: when the variable has a non-empty value, the function validates it. A valid endpoint sets ANTHROPIC_BASE_URL to the validated URL. For an unsafe endpoint, the function ignores the value and writes a message to stderr.
- * - EPISODIC_MEMORY_API_TOKEN: when the variable has a non-empty value, the function sets ANTHROPIC_AUTH_TOKEN to that value.
+ * The result never inherits ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN from process.env (`withoutCredentials`), so by
+ * default the subprocess runs on the Claude subscription login.
+ * - EPISODIC_MEMORY_API_TOKEN: the only explicit token opt-in. When the variable has a non-empty value, the function
+ *   sets ANTHROPIC_AUTH_TOKEN to that value.
  * - EPISODIC_MEMORY_API_TIMEOUT_MS: when the variable has a non-empty value, the function sets API_TIMEOUT_MS to that value. callClaude also reads the variable for its own abort timer.
  *
  * callClaude and callModel read EPISODIC_MEMORY_API_MODEL and EPISODIC_MEMORY_API_MODEL_FALLBACK. The function getApiEnv does not read them.

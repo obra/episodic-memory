@@ -61,7 +61,10 @@ export interface ReportModel {
   /** Candidates still awaiting approval. */
   pending: KnowledgeEntry[];
   rejected: Array<{ slug: string; reason: string }>;
+  /** The training spend: attempts on tasks outside the held-out test split. */
   budget: { maxCalls: number | null; usedCalls: number; maxUsd: number | null; usedUsd: number };
+  /** The held-out evaluation spend, under its own USD cap. */
+  heldOut: { usedCalls: number; maxUsd: number | null; usedUsd: number };
   childRuns: LearningRun[];
   reflections: KnowledgeEntry[];
   /** Duplicate entries the run merged across children, and any revert. */
@@ -108,11 +111,27 @@ function splitReport(
   return { before, after, byKindTier };
 }
 
-function usedCalls(db: Database, runId: string): number {
-  const row = db.prepare('SELECT COUNT(*) AS n FROM learning_attempt WHERE run_id = ?').get(runId) as
-    | { n: number }
-    | undefined;
-  return Number(row?.n ?? 0);
+/** The calls and USD of a run's attempts, split by whether the task is in the held-out test split. */
+function spendBySplit(db: Database, runId: string): { train: { calls: number; usd: number }; heldOut: { calls: number; usd: number } } {
+  const rows = db
+    .prepare(
+      'SELECT a.cost AS cost, t.split AS split FROM learning_attempt a ' +
+        'LEFT JOIN learning_task t ON t.id = a.task_id WHERE a.run_id = ?'
+    )
+    .all(runId) as Array<{ cost: string | null; split: string | null }>;
+  const out = { train: { calls: 0, usd: 0 }, heldOut: { calls: 0, usd: 0 } };
+  for (const row of rows) {
+    const bucket = row.split === 'test' ? out.heldOut : out.train;
+    bucket.calls += 1;
+    let usd = 0;
+    try {
+      usd = Number(JSON.parse(row.cost ?? '{}')?.usd ?? 0);
+    } catch {
+      usd = 0;
+    }
+    if (Number.isFinite(usd)) bucket.usd += usd;
+  }
+  return out;
 }
 
 function budgetNumber(budget: Record<string, unknown>, key: string): number | null {
@@ -138,10 +157,7 @@ export async function buildReport(dbs: LearnDbs, runId: string): Promise<ReportM
     .prepare('SELECT id FROM learning_run WHERE parent_run_id = ? ORDER BY started_at, rowid')
     .all(runId) as Array<{ id: string }>;
 
-  const usedUsd = listAttempts(dbs.learning, { runId }).reduce((sum, attempt) => {
-    const usd = Number(attempt.cost?.usd ?? 0);
-    return sum + (Number.isFinite(usd) ? usd : 0);
-  }, 0);
+  const spend = spendBySplit(dbs.learning, runId);
 
   const active = await listActive(dbs.store, ['instruction', 'skill'], project);
   const candidates = await listCandidates(dbs.store);
@@ -162,9 +178,14 @@ export async function buildReport(dbs: LearnDbs, runId: string): Promise<ReportM
     rejected: run.rejections,
     budget: {
       maxCalls: budgetNumber(run.budget, 'maxCalls'),
-      usedCalls: usedCalls(dbs.learning, runId),
+      usedCalls: spend.train.calls,
       maxUsd: budgetNumber(run.budget, 'maxUsd'),
-      usedUsd,
+      usedUsd: spend.train.usd,
+    },
+    heldOut: {
+      usedCalls: spend.heldOut.calls,
+      maxUsd: budgetNumber(run.budget, 'heldOutMaxUsd'),
+      usedUsd: spend.heldOut.usd,
     },
     childRuns: childRows
       .map(row => getRun(dbs.learning, row.id))
@@ -239,6 +260,14 @@ export function formatReport(model: ReportModel, json: boolean): string {
     `budget: ${model.budget.usedCalls}/${model.budget.maxCalls ?? '?'} calls` +
       (model.budget.maxUsd !== null ? `, $${model.budget.usedUsd.toFixed(2)}/$${model.budget.maxUsd}` : '')
   );
+  if (model.heldOut.usedCalls > 0 || model.heldOut.maxUsd !== null) {
+    lines.push(
+      `held-out budget: ${model.heldOut.usedCalls} calls` +
+        (model.heldOut.maxUsd !== null
+          ? `, $${model.heldOut.usedUsd.toFixed(2)}/$${model.heldOut.maxUsd}`
+          : `, $${model.heldOut.usedUsd.toFixed(2)}`)
+    );
+  }
 
   lines.push('');
   lines.push(`kept (${model.kept.length}):`);

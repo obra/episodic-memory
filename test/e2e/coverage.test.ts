@@ -456,7 +456,8 @@ const NON_READ_FORMS: readonly string[] = [
   'src/learn/learn-config.ts: process.env[PREFIX + suffix];',         // raw/count/amount read; form 5 names the suffixes
   'src/priority.ts: process.env): boolean {',                         // default parameter; callers name the key
   'src/priority.ts: process.env,',                                    // default parameter of the reaper seam
-  'src/summarizer.ts: process.env,',                                  // spread into the SDK env
+  'src/summarizer.ts: process.env),',                                 // withoutCredentials copy spread into the SDK env
+  'src/learn/agent-backend.ts: process.env): string {',               // default parameter of ollamaBaseUrl; it reads EPISODIC_MEMORY_OLLAMA_URL by name
   'src/summarizer.ts: process.env',                                   // default parameter of the env-reading helper
   'src/sync-cli.ts: process.env);',                                   // whole env to buildSyncOptionsFromEnv (named reads there)
   'src/sync-cli.ts: process.env, [BACKGROUND_WORKER_ENV]: \'1\' }',   // spread into the detached worker env

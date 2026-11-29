@@ -318,7 +318,7 @@ describe('getApiEnv', () => {
     expect(env.ANTHROPIC_BASE_URL).toBe('https://example.invalid');
   });
 
-  it('routes auth token and timeout through to the SDK env', () => {
+  it('routes the opt-in auth token and the timeout through to the SDK env', () => {
     process.env.EPISODIC_MEMORY_API_TOKEN = 'tok-test';
     process.env.EPISODIC_MEMORY_API_TIMEOUT_MS = '12345';
     const env = getApiEnv()!;

@@ -809,9 +809,10 @@ describe('runBootstrap', () => {
     expect(getRun(learning, result.runId)!.status).toBe('stopped');
   });
 
-  it('charges each bootstrapper call and stops at the USD cap', async () => {
+  it('sends no bootstrapper call whose per-call cap could pass the USD cap', async () => {
     seedSignalTasks();
     const agent = bootstrapAgent({ 'proj-a': [proposal({ slug: 'navigation' })] });
+    // A bootstrapper call may cost up to its $1 SDK cap, which passes a $0.01 budget.
     const budget = new CallBudget(50, 0.01);
 
     const result = await runBootstrap(dbs, {
@@ -821,8 +822,9 @@ describe('runBootstrap', () => {
       textModel: fakeTextModel().fn,
     });
 
-    expect(budget.used).toBe(1);
-    expect(budget.usedUsd).toBeCloseTo(0.01);
+    expect(agent.calls ?? []).toHaveLength(0);
+    expect(budget.used).toBe(0);
+    expect(budget.usedUsd).toBe(0);
     expect(result.status).toBe('stopped');
   });
 

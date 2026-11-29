@@ -1,5 +1,6 @@
 /**
- * Local-model summarizer backend (Ollama). Opt-in with EPISODIC_MEMORY_SUMMARIZER_BACKEND=ollama.
+ * Local-model summarizer backend (Ollama): the default. EPISODIC_MEMORY_SUMMARIZER_BACKEND=claude selects the Claude
+ * subscription backend instead.
  *
  * WHY. Thousands of archived conversations have no summary, and summarising them through the
  * Claude SDK is thousands of billed calls. A local model does the same job at no cost; the summary
@@ -14,6 +15,15 @@
  * - EPISODIC_MEMORY_OLLAMA_MAX_PROMPT_CHARS  prompt character budget (default 24000, fits 8k ctx).
  * - EPISODIC_MEMORY_API_TIMEOUT_MS  per-call timeout, shared with the Claude backend (default 120 s).
  */
+/**
+ * The ollama backend has no model: `EPISODIC_MEMORY_OLLAMA_MODEL` is unset or blank.
+ * The ollama backend is the default, so an unconfigured install defers its summaries and counts no attempt.
+ */
+export declare class OllamaModelMissingError extends Error {
+    /** The one-line reason for the logs and the sync report. */
+    readonly detail: string;
+    constructor();
+}
 /**
  * Another agent reserves the shared GPU.
  * `callOllama` therefore does not load a model now.
@@ -46,9 +56,10 @@ export declare class OllamaUnavailableError extends Error {
     constructor(detail: string);
 }
 /**
- * Returns `ollama` when `EPISODIC_MEMORY_SUMMARIZER_BACKEND` is `ollama`, ignoring letter case and surrounding spaces.
+ * Returns `claude` when `EPISODIC_MEMORY_SUMMARIZER_BACKEND` is `claude`, ignoring letter case and surrounding spaces.
  *
- * Returns `claude` for every other value, including an unset variable.
+ * Returns `ollama` (the local default) for every other value, including an unset variable.
+ * The claude backend runs on the Claude subscription login only; no backend bills an API key.
  */
 export declare function summarizerBackend(): 'claude' | 'ollama';
 /** Drop <think>...</think> blocks that a reasoning model may emit before its answer. */

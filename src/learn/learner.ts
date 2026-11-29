@@ -432,7 +432,7 @@ export async function runLearn(dbs: LearnDbs, options: LearnOptions): Promise<Le
     phase: 'improve',
     ...(options.project === undefined ? {} : { project: options.project }),
     seed,
-    budget: { maxCalls: budget.max, maxUsd: config.maxUsd },
+    budget: { maxCalls: budget.max, maxUsd: config.maxUsd, heldOutMaxUsd: config.heldOutMaxUsd },
   });
 
   const result: LearnResult = {
@@ -711,10 +711,11 @@ export async function runLearn(dbs: LearnDbs, options: LearnOptions): Promise<Le
       try {
         // The held-out evaluation is not training spend: it runs even after the
         // training budget stopped the run, so a stopped run is still judged.
+        // It has its own USD cap (EPISODIC_MEMORY_LEARN_HELDOUT_MAX_USD), enforced before each call.
         await solveMany(dbs, testTasks, {
           ...solveOptions,
           snapshotId: finalSnapshot,
-          budget: new CallBudget(Number.MAX_SAFE_INTEGER),
+          budget: new CallBudget(Number.MAX_SAFE_INTEGER, config.heldOutMaxUsd),
         });
       } catch {
         // A failed held-out solve leaves the test rate where it is.

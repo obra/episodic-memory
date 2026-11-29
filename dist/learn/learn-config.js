@@ -69,11 +69,17 @@ export function learnConfig() {
         ? approveRaw
         : 'instructions';
     const model = raw('MODEL') ?? 'sonnet';
+    const backend = raw('BACKEND') === 'claude' ? 'claude' : 'ollama';
+    const ollamaModel = raw('OLLAMA_MODEL') ?? (process.env.EPISODIC_MEMORY_OLLAMA_MODEL ?? '').trim();
+    const maxUsd = amount('MAX_USD', 5);
     return {
+        backend,
+        ollamaModel,
         model,
         approve,
         maxCalls: count('MAX_CALLS', 200),
-        maxUsd: amount('MAX_USD', 5),
+        maxUsd,
+        heldOutMaxUsd: amount('HELDOUT_MAX_USD', maxUsd),
         maxMinutes: count('MAX_MINUTES', 60),
         maxTasks: count('MAX_TASKS', 120),
         concurrency: count('CONCURRENCY', 3),

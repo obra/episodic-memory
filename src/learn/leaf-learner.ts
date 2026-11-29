@@ -47,6 +47,7 @@ import { buildLearnToolServer } from './sdk-tools.js';
 import { globalAgentSemaphore } from './semaphore.js';
 import { runAgent } from './agent-runner.js';
 import { BudgetExhausted, CallBudget, callCostUsd, solveMany, solveTask, type PidRegistry } from './solver.js';
+import { callEstimateUsd, LearnStop } from './agent-backend.js';
 import { parseSolverAnswer, samePath } from './grade.js';
 import { validateCandidate } from './validate.js';
 import type {
@@ -395,8 +396,12 @@ export async function runLeafLearner(
       maxEdits: options.editsPerRound,
     });
 
+    // The most one learner call can cost: its per-call SDK cap, reserved before the call.
+    const perCallCapUsd = 1;
+    const estimateUsd = callEstimateUsd(perCallCapUsd);
+    let settled = false;
     try {
-      options.budget.spend();
+      options.budget.spend(estimateUsd);
       const reply = await globalAgentSemaphore().run(() =>
         runAgentFn({
           prompt,
@@ -404,20 +409,23 @@ export async function runLeafLearner(
           server,
           allowPropose: true,
           maxTurns: config.learnerMaxTurns,
-          maxBudgetUsd: 1,
+          maxBudgetUsd: perCallCapUsd,
           timeoutMs: 300_000,
           model,
           pids,
         })
       );
-      options.budget.charge(callCostUsd(reply?.cost, 1));
+      settled = true;
+      options.budget.charge(callCostUsd(reply?.cost, estimateUsd), estimateUsd);
     } catch (error) {
       if (error instanceof BudgetExhausted) {
         result.stopped = true;
         break;
       }
+      if (error instanceof LearnStop) throw error;
       // One learner turn failing is not the run failing: the round simply keeps
-      // nothing and the loop ends.
+      // nothing and the loop ends. The admitted call's cost is unknown, so it is charged its estimate.
+      if (!settled) options.budget.charge(estimateUsd, estimateUsd);
       reject(options.project, `learner failed: ${error instanceof Error ? error.message : String(error)}`);
       break;
     }

@@ -366,6 +366,28 @@ describe('CallBudget', () => {
     expect(() => budget.spend()).not.toThrow();
   });
 
+  it('refuses a call whose cost estimate would pass the USD cap, before the call is sent', () => {
+    const budget = new CallBudget(100, 5);
+    budget.spend(1);
+    budget.charge(4.5, 1);
+    // $4.50 spent: a call that may cost up to $1 would pass the $5 cap.
+    expect(() => budget.spend(1)).toThrow(BudgetExhausted);
+    expect(budget.used).toBe(1);
+    expect(() => budget.spend(0.5)).not.toThrow();
+  });
+
+  it('counts the estimates of calls still running against the USD cap', () => {
+    const budget = new CallBudget(100, 2);
+    budget.spend(1);
+    budget.spend(1);
+    expect(budget.exhausted()).toBe(true);
+    expect(() => budget.spend(1)).toThrow(BudgetExhausted);
+    budget.charge(0.25, 1);
+    budget.charge(0.25, 1);
+    expect(budget.usedUsd).toBe(0.5);
+    expect(() => budget.spend(1)).not.toThrow();
+  });
+
   it('is exhausted at the call cap too', () => {
     const budget = new CallBudget(1, 5);
     budget.spend();
@@ -459,8 +481,10 @@ describe('solveMany', () => {
       cost: { turns: 1, inputTokens: 1, outputTokens: 1, usd: 0.5 },
     });
     const budget = new CallBudget(100, 1);
+    // Each call may cost up to its $0.50 SDK cap, so two calls fit a $1 budget and a third is refused.
     const options = {
       snapshotId, runId: 'run-many', role: 'solve' as const, runAgent: agent.fn as any, model: 'sonnet', pids, budget,
+      maxBudgetUsd: 0.5,
     };
     const [a, b, c] = tasks(3);
 
@@ -501,6 +525,52 @@ describe('solveMany', () => {
     expect(attempts).toHaveLength(3);
     expect(budget.used).toBe(3);
     expect(agent.calls).toHaveLength(3);
+  });
+
+  it('sends no call once spent plus the in-flight estimates could pass the USD cap, with parallel calls', async () => {
+    process.env.EPISODIC_MEMORY_LEARN_CONCURRENCY = '3';
+    try {
+      const snapshotId = await createSnapshot(learning, 'run-many', []);
+      let sent = 0;
+      const agent = async () => {
+        sent += 1;
+        await new Promise(resolve => setTimeout(resolve, 10));
+        return {
+          text: `path: ${ARCHIVE}
+lines: 4-8
+project: proj-a`,
+          trace: [],
+          cost: { turns: 1, inputTokens: 1, outputTokens: 1, usd: 0.9 },
+          outcome: 'graded' as AttemptOutcome,
+          toolsSeen: [],
+        };
+      };
+      const budget = new CallBudget(100, 5);
+      await expect(
+        solveMany(dbs, tasks(12), {
+          snapshotId, runId: 'run-many', role: 'solve', runAgent: agent as any, model: 'sonnet', pids, budget, maxBudgetUsd: 1,
+        })
+      ).rejects.toThrow(BudgetExhausted);
+      const spent = listAttempts(learning, { runId: 'run-many' }).reduce((sum, a) => sum + (a.cost.usd ?? 0), 0);
+      expect(spent).toBeLessThanOrEqual(5);
+      expect(budget.usedUsd).toBeLessThanOrEqual(5);
+      // Each call may cost up to $1, so at most 5 calls can be sent under a $5 cap.
+      expect(sent).toBeLessThanOrEqual(5);
+    } finally {
+      delete process.env.EPISODIC_MEMORY_LEARN_CONCURRENCY;
+    }
+  });
+
+  it('charges the per-call cap when the agent throws, so a failed call cannot free the budget', async () => {
+    const snapshotId = await createSnapshot(learning, 'run-many', []);
+    const budget = new CallBudget(100, 5);
+    const agent = async () => {
+      throw new Error('subprocess died');
+    };
+    await solveTask(dbs, tasks(1)[0], {
+      snapshotId, runId: 'run-many', role: 'solve', runAgent: agent as any, model: 'sonnet', pids, budget, maxBudgetUsd: 1,
+    });
+    expect(budget.usedUsd).toBe(1);
   });
 
   it('never exceeds the global semaphore limit', async () => {

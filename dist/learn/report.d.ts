@@ -58,8 +58,15 @@ export interface ReportModel {
         slug: string;
         reason: string;
     }>;
+    /** The training spend: attempts on tasks outside the held-out test split. */
     budget: {
         maxCalls: number | null;
+        usedCalls: number;
+        maxUsd: number | null;
+        usedUsd: number;
+    };
+    /** The held-out evaluation spend, under its own USD cap. */
+    heldOut: {
         usedCalls: number;
         maxUsd: number | null;
         usedUsd: number;
