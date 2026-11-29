@@ -787,11 +787,13 @@
       "test/sync.test.ts"
     ],
     "src/topic-db.ts": [
+      "test/derived-text.test.ts",
       "test/topic-db.test.ts",
       "test/topic-job.test.ts",
       "test/topic-tool.test.ts"
     ],
     "src/topic-format.ts": [
+      "test/derived-text.test.ts",
       "test/topic-format.test.ts",
       "test/topic-prompts.test.ts"
     ],
@@ -950,7 +952,9 @@
     "test/derived-text.test.ts": [
       "src/sqlite.ts",
       "src/digest-db.ts",
-      "src/derived-text.ts"
+      "src/derived-text.ts",
+      "src/topic-format.ts",
+      "src/topic-db.ts"
     ],
     "test/digest-compress.test.ts": [
       "src/sqlite.ts",

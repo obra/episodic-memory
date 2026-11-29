@@ -114,9 +114,9 @@ export type SkillsInput = z.infer<typeof SkillsInputSchema>;
 /** The actions of the `topics` tool. */
 export declare const TopicsActionEnum: z.ZodEnum<{
     search: "search";
+    links: "links";
     list: "list";
     read: "read";
-    links: "links";
     timeline: "timeline";
 }>;
 /**
@@ -132,9 +132,9 @@ export declare const TopicsActionEnum: z.ZodEnum<{
 export declare const TopicsInputSchema: z.ZodObject<{
     action: z.ZodEnum<{
         search: "search";
+        links: "links";
         list: "list";
         read: "read";
-        links: "links";
         timeline: "timeline";
     }>;
     project: z.ZodOptional<z.ZodString>;

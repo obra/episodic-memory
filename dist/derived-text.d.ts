@@ -5,6 +5,8 @@ export interface DerivedTextResult {
     digestLinesRemoved: number;
     /** Digest entries deleted because no line stayed. */
     digestEntriesDeleted: number;
+    /** Topic statements removed, with their footnote references. */
+    topicStatementsRemoved: number;
 }
 /**
  * Remove the stored digest lines that cite a removed exchange.
@@ -31,7 +33,9 @@ export declare function dropLinesCiting(text: string, removed: ReadonlySet<strin
  * deletes an entry with no line left and its full-text row. The entries that a deleted entry superseded become active
  * again. The next compression step can merge these entries again.
  *
- * The function calls no model and runs in one transaction. A database without the digest tables returns zero counts.
+ * The function also removes each topic statement that cites a deleted exchange (`removeTopicStatements`).
+ * The function calls no model. Each step runs in one transaction. A database without the digest or topic tables
+ * returns zero counts for them.
  * Call the function after the index deletes the exchanges. Pass the ids of the deleted exchanges.
  *
  * @param db The open database connection to change.

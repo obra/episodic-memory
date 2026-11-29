@@ -460,3 +460,55 @@ function fenceMask(lines: readonly string[]): boolean[] {
   }
   return mask;
 }
+
+/**
+ * Remove the statements of a document that cite a removed exchange, and return the new text.
+ *
+ * A statement is the text up to a run of footnote references with only white space between them, as
+ * `footnoteStatements` reads it. The function drops the statement and its run of references when one footnote of the
+ * run cites an id in `removed`. A statement that cites a deleted exchange can repeat the deleted conversation, so the
+ * other refs of the footnote do not keep it. The function drops each definition that no kept reference uses, and each
+ * paragraph with no text left, and serializes the document again. When no footnote cites a removed id, the function
+ * returns the input text unchanged.
+ *
+ * @param slug the slug of the document
+ * @param text the stored Markdown text of the document
+ * @param removed the ids of the exchanges that are no longer in the index, without the `#`
+ */
+export function dropStatementsCiting(
+  slug: string,
+  text: string,
+  removed: ReadonlySet<string>
+): { text: string; dropped: number } {
+  const doc = parseTopicDoc(slug, text);
+  const bad = new Set(
+    doc.definitions.filter(d => d.refs.some(ref => ref.startsWith('#') && removed.has(ref.slice(1)))).map(d => d.label)
+  );
+  if (bad.size === 0) return { text, dropped: 0 };
+  let dropped = 0;
+  const units = doc.units.map(unit => {
+    const refs = [...unit.text.matchAll(REFERENCE)];
+    // A statement ends after its run of references and the punctuation that follows the run.
+    const endOf = (k: number): number => {
+      const end = (refs[k].index ?? 0) + refs[k][0].length;
+      return end + (/^[.,;:!?]*/.exec(unit.text.slice(end))?.[0].length ?? 0);
+    };
+    let out = '';
+    let start = 0;
+    let i = 0;
+    while (i < refs.length) {
+      let j = i;
+      while (j + 1 < refs.length && unit.text.slice(endOf(j), refs[j + 1].index ?? 0).trim() === '') j++;
+      if (refs.slice(i, j + 1).some(r => bad.has(r[1]))) dropped++;
+      else out += unit.text.slice(start, endOf(j));
+      start = endOf(j);
+      i = j + 1;
+    }
+    out += unit.text.slice(start);
+    return { ...unit, text: out.trim() };
+  });
+  const used = new Set(units.flatMap(u => [...u.text.matchAll(REFERENCE)].map(r => r[1])));
+  const outline = doc.outline.filter(item => item.kind !== 'unit' || units[item.index].text !== '');
+  const definitions = doc.definitions.filter(d => used.has(d.label));
+  return { text: serializeTopicDoc({ ...doc, outline, units, definitions }), dropped };
+}

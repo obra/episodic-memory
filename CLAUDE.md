@@ -64,7 +64,7 @@ src/
   sqlite.ts              # node:sqlite adapter with the better-sqlite3 method names; the only importer of node:sqlite
   indexer.ts             # incremental index from sources to exchange_vectors
   sync.ts / sync-cli.ts  # source→archive copy + index, with reentrancy guard
-  derived-text.ts        # removes the digest lines that cite deleted exchanges (sync, index, repair, prune); imports only digest-db.ts
+  derived-text.ts        # removes the digest lines and topic statements that cite deleted exchanges (sync, index, repair, prune); imports digest-db.ts, topic-format.ts and topic-db.ts
   exclusion-marker.ts    # the DO NOT INDEX marker scan of sync, index, verify and backfill (message text only); imports fs, constants.ts and content-text.ts
   fs-retry.ts            # rename that retries a Windows sharing violation (EPERM, EBUSY); imports only fs
   summarizer.ts          # Claude Agent SDK calls; persistSession: false guard

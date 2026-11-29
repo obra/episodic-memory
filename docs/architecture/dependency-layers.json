@@ -872,6 +872,18 @@
             "imports": [
               "citedExchangeIds"
             ]
+          },
+          {
+            "file": "./topic-format.js",
+            "imports": [
+              "dropStatementsCiting"
+            ]
+          },
+          {
+            "file": "./topic-db.js",
+            "imports": [
+              "installTopicEdit"
+            ]
           }
         ],
         "workspaceDependencies": [],
@@ -3660,7 +3672,8 @@
           "footnoteStatements",
           "rewriteMarks",
           "rewriteLinkSlugs",
-          "fenceStep"
+          "fenceStep",
+          "dropStatementsCiting"
         ],
         "interfaces": [
           "TopicFootnote",
@@ -3675,7 +3688,8 @@
           "footnoteStatements",
           "rewriteMarks",
           "rewriteLinkSlugs",
-          "fenceStep"
+          "fenceStep",
+          "dropStatementsCiting"
         ]
       },
       "src/topic-job.ts": {

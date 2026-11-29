@@ -1,11 +1,11 @@
 {
   "metadata": {
-    "name": "agent-ac36726adfa0e394f",
+    "name": "em",
     "schemaVersion": "2.0.0",
     "language": "typescript",
     "totalFiles": 331,
     "totalModules": 4,
-    "totalExports": 766
+    "totalExports": 767
   },
   "modules": {
     "src": {
@@ -515,6 +515,20 @@
             "file": "src/digest-db.ts",
             "imports": [
               "citedExchangeIds"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/topic-format.ts",
+            "imports": [
+              "dropStatementsCiting"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/topic-db.ts",
+            "imports": [
+              "installTopicEdit"
             ],
             "typeOnly": false
           }
@@ -4733,7 +4747,8 @@
           "rewriteMarks",
           "rewriteLinkSlugs",
           "FenceState",
-          "fenceStep"
+          "fenceStep",
+          "dropStatementsCiting"
         ]
       },
       "src/topic-job.ts": {
@@ -6091,6 +6106,22 @@
             "imports": [
               "dropLinesCiting",
               "removeDerivedText"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/topic-format.ts",
+            "imports": [
+              "parseTopicDoc",
+              "dropStatementsCiting"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/topic-db.ts",
+            "imports": [
+              "ensureTopicSchema",
+              "installTopicEdit"
             ],
             "typeOnly": false
           }
@@ -12901,8 +12932,8 @@
     "totalTypeScriptFiles": 331,
     "totalSourceFiles": 331,
     "totalModules": 4,
-    "totalLinesOfCode": 69315,
-    "totalExports": 766,
+    "totalLinesOfCode": 69449,
+    "totalExports": 767,
     "entryRoots": 6,
     "reachableFiles": 57,
     "dormantFiles": 60,
@@ -12920,7 +12951,7 @@
     "typeOnlyFilesInCycles": 2,
     "totalClasses": 13,
     "totalInterfaces": 165,
-    "totalFunctions": 436,
+    "totalFunctions": 437,
     "totalTypeGuards": 14,
     "totalEnums": 0,
     "totalConstants": 100,

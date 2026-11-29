@@ -153,3 +153,21 @@ export type FenceState = {
  * @returns the state after the line
  */
 export declare function fenceStep(state: FenceState, line: string): FenceState;
+/**
+ * Remove the statements of a document that cite a removed exchange, and return the new text.
+ *
+ * A statement is the text up to a run of footnote references with only white space between them, as
+ * `footnoteStatements` reads it. The function drops the statement and its run of references when one footnote of the
+ * run cites an id in `removed`. A statement that cites a deleted exchange can repeat the deleted conversation, so the
+ * other refs of the footnote do not keep it. The function drops each definition that no kept reference uses, and each
+ * paragraph with no text left, and serializes the document again. When no footnote cites a removed id, the function
+ * returns the input text unchanged.
+ *
+ * @param slug the slug of the document
+ * @param text the stored Markdown text of the document
+ * @param removed the ids of the exchanges that are no longer in the index, without the `#`
+ */
+export declare function dropStatementsCiting(slug: string, text: string, removed: ReadonlySet<string>): {
+    text: string;
+    dropped: number;
+};

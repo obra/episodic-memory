@@ -139,8 +139,8 @@ The following 22 source files are not directly imported by any test file:
 | `src/summary-sentinel.ts` | `summary-sentinel.test.ts` |
 | `src/sync-banner.ts` | `sync-banner.test.ts` |
 | `src/sync.ts` | `claude-auth-deferral.test.ts`, `claude-bin-deferral.test.ts`, `dangling-project-link.test.ts`, `exclude-nested.test.ts`, `ollama-unavailable.test.ts`, `sync-copy-retry.test.ts`, `sync-embeddings-unavailable.test.ts`, `sync-empty-summary-audit.test.ts`, `sync-gpu-reservation.test.ts`, `sync-helpers.test.ts`, `sync-incremental-and-db.test.ts`, `sync-marker-scan.test.ts`, `sync-pending-and-legacy-retry.test.ts`, `sync-session-id.test.ts`, `sync-skip-summaries.test.ts`, `sync-summary-retry.test.ts`, `sync.test.ts` |
-| `src/topic-db.ts` | `topic-db.test.ts`, `topic-job.test.ts`, `topic-tool.test.ts` |
-| `src/topic-format.ts` | `topic-format.test.ts`, `topic-prompts.test.ts` |
+| `src/topic-db.ts` | `derived-text.test.ts`, `topic-db.test.ts`, `topic-job.test.ts`, `topic-tool.test.ts` |
+| `src/topic-format.ts` | `derived-text.test.ts`, `topic-format.test.ts`, `topic-prompts.test.ts` |
 | `src/topic-job.ts` | `topic-job.test.ts` |
 | `src/topic-phase.ts` | `topic-phase.test.ts` |
 | `src/topic-prompts.ts` | `topic-prompts.test.ts` |
@@ -186,7 +186,7 @@ The following 22 source files are not directly imported by any test file:
 | `test/db-helpers.test.ts` | 2 files |
 | `test/db.test.ts` | 3 files |
 | `test/deps-health.test.ts` | 1 files |
-| `test/derived-text.test.ts` | 3 files |
+| `test/derived-text.test.ts` | 5 files |
 | `test/digest-compress.test.ts` | 3 files |
 | `test/digest-db.test.ts` | 3 files |
 | `test/digest-gpu-reservation.test.ts` | 8 files |

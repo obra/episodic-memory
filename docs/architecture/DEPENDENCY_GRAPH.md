@@ -367,6 +367,8 @@ The codebase is organized into the following modules:
 |------|---------|------|
 | `./sqlite.js` | `Database` | Import (type-only) |
 | `./digest-db.js` | `citedExchangeIds` | Import |
+| `./topic-format.js` | `dropStatementsCiting` | Import |
+| `./topic-db.js` | `installTopicEdit` | Import |
 
 **Exports:**
 - Interfaces: `DerivedTextResult`
@@ -1328,7 +1330,7 @@ The codebase is organized into the following modules:
 **Exports:**
 - Interfaces: `TopicFootnote`, `TopicLink`, `TopicUnit`, `TopicDoc`
 - Types: `TopicOutlineItem`, `FenceState`
-- Functions: `parseTopicDoc`, `serializeTopicDoc`, `assignUnitIds`, `footnoteStatements`, `rewriteMarks`, `rewriteLinkSlugs`, `fenceStep`
+- Functions: `parseTopicDoc`, `serializeTopicDoc`, `assignUnitIds`, `footnoteStatements`, `rewriteMarks`, `rewriteLinkSlugs`, `fenceStep`, `dropStatementsCiting`
 
 ---
 
@@ -2231,11 +2233,11 @@ The codebase is organized into the following modules:
 | `src/learn/validate` | 8 files | 2 files |
 | `src/index` | 9 files | 0 files |
 | `src/verify` | 8 files | 1 file |
+| `src/derived-text` | 4 files | 4 files |
 | `src/learn/export` | 7 files | 1 file |
 | `src/learn/knowledge-gate` | 5 files | 3 files |
 | `src/learn/learn-handlers` | 7 files | 1 file |
 | `src/deferral` | 2 files | 5 files |
-| `src/digest-compress` | 6 files | 1 file |
 
 ---
 
@@ -2337,12 +2339,12 @@ graph TD
 |----------|-------|
 | Total Source Files | 331 |
 | Subsystems | 4 |
-| Total Lines of Code | 69315 |
-| Total Exports | 766 |
+| Total Lines of Code | 69449 |
+| Total Exports | 767 |
 | Total Re-exports | 9 |
 | Total Classes | 13 |
 | Total Interfaces | 165 |
-| Total Functions | 436 |
+| Total Functions | 437 |
 | Total Type Guards | 14 |
 | Total Enums | 0 |
 | Type-only Imports | 117 |

@@ -209,7 +209,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 100
+      "loc": 142
     },
     {
       "file": "src/digest-compress.ts",
@@ -811,7 +811,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 462
+      "loc": 514
     },
     {
       "file": "src/topic-job.ts",
@@ -1098,7 +1098,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 124
+      "loc": 164
     },
     {
       "file": "test/digest-compress.test.ts",
