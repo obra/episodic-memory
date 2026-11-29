@@ -48,6 +48,15 @@ describe('outageWarningLine', () => {
     expect(line).toContain('7 conversation(s)');
   });
 
+  it('does not call an endpoint that answered with HTTP 503 unreachable', async () => {
+    const { ollamaOutageHost } = await import('../src/ollama-backend.js');
+    const { outageWarningLine } = await import('../src/sync-banner.js');
+    const detail = 'Ollama endpoint http://127.0.0.1:11434 returned HTTP 503: model loading';
+    const line = outageWarningLine(ollamaOutageHost(detail), 2);
+    expect(line).toContain('http://127.0.0.1:11434');
+    expect(line).not.toContain('unreachable');
+  });
+
   it('gives no line for a deferral that is not an outage', async () => {
     const { ollamaOutageHost } = await import('../src/ollama-backend.js');
     const { outageWarningLine } = await import('../src/sync-banner.js');

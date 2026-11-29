@@ -24,7 +24,7 @@ export function syncHeadline(totals) {
     return [`\n✅ Sync complete!`];
 }
 /**
- * The warn line that a sync writes to `sync-errors.log` when an Ollama outage deferred its summaries.
+ * The warn line that a sync writes to `sync-errors.log` when an Ollama outage (no connection, or an outage reply) deferred its summaries.
  * The line names the endpoint and the number of conversations that stay queued.
  * Returns null when the deferral was not an outage (`host` is null). The line does not change the exit code.
  *
@@ -34,5 +34,5 @@ export function syncHeadline(totals) {
 export function outageWarningLine(host, pending) {
     if (!host)
         return null;
-    return `sync deferred summaries: Ollama endpoint ${host} is unreachable; ${pending} conversation(s) stay queued`;
+    return `sync deferred summaries: Ollama endpoint ${host} is unavailable; ${pending} conversation(s) stay queued`;
 }
