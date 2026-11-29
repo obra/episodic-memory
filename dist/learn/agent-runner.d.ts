@@ -15,6 +15,8 @@
  */
 import { type McpSdkServerConfigWithInstance, type SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 import { type LearnBackend } from './learn-config.js';
+/** Added after the tool results of the last search turn. */
+export declare const READ_TURNS_HINT = "The search turns are spent. Read the top 2 candidate paths with read now. Your answer must cite a path that you read.";
 import type { AttemptOutcome, Cost, TraceStep } from './types.js';
 /** The tool names an isolated agent may never reach. */
 export declare const DISALLOWED_TOOLS: string[];
@@ -111,6 +113,10 @@ export interface AgentRunOptions {
     pollMs?: number;
     /** Offer no tool at all (the final answer call of the solver). */
     noTools?: boolean;
+    /** Called with the number of the model turn when a turn starts, before its tool calls run. */
+    onTurn?: (turn: number) => void;
+    /** The last search turn. After its tool results, the model is told to read the top candidates. */
+    readHintTurn?: number;
 }
 /**
  * What one `runAgent` call returns: the final text, the trace, the cost, and the outcome.

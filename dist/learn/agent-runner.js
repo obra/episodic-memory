@@ -21,6 +21,8 @@ import { claudeExecutableOption } from '../claude-bin.js';
 import { learnConfig } from './learn-config.js';
 /** Added after the tool results of the second-to-last turn, so the last turn is an answer and not a tool call. */
 const FINAL_TURN_HINT = 'This is your last turn. Do not call a tool. Reply now with your final answer.';
+/** Added after the tool results of the last search turn. */
+export const READ_TURNS_HINT = 'The search turns are spent. Read the top 2 candidate paths with read now. Your answer must cite a path that you read.';
 import { announceBackend, assertGpuFree, assertNotRefused, recordRefusal, isApiKeySource, learnAgentEnv, learnAgentModel, LearnStop, } from './agent-backend.js';
 import { servedToolNames } from './sdk-tools.js';
 /** The tool names an isolated agent may never reach. */
@@ -396,7 +398,11 @@ export async function runAgent(options) {
                 executable,
                 backend,
                 noTools: options.noTools,
-                afterToolHint: () => (assistantTurns.size >= options.maxTurns - 1 ? FINAL_TURN_HINT : undefined),
+                afterToolHint: () => {
+                    if (assistantTurns.size >= options.maxTurns - 1)
+                        return FINAL_TURN_HINT;
+                    return assistantTurns.size === options.readHintTurn ? READ_TURNS_HINT : undefined;
+                },
             }),
         })) {
             // A live SDK call throws on abort; an injected stream may not, so the
@@ -416,7 +422,10 @@ export async function runAgent(options) {
                 continue;
             }
             if (typed?.type === 'assistant') {
+                const turnsBefore = assistantTurns.size;
                 assistantTurns.add(String(typed?.message?.id ?? assistantTurns.size));
+                if (assistantTurns.size > turnsBefore)
+                    options.onTurn?.(assistantTurns.size);
                 const blocks = typed?.message?.content;
                 if (Array.isArray(blocks)) {
                     for (const block of blocks) {
@@ -447,6 +456,7 @@ export async function runAgent(options) {
                         const resultText = resultTextOf(block);
                         step.resultAddress = addressFromResultText(resultText);
                         step.resultChars = resultText.length;
+                        step.ok = block.is_error !== true;
                         evidenceParts.push(resultText);
                     }
                 }

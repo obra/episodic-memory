@@ -54,6 +54,11 @@ export declare function parseSolverAnswer(text: string): ParsedAnswer;
  */
 export declare function samePath(a: string, b: string): boolean;
 /**
+ * True when two paths name the same file: the same path, or one is an archive-relative tail of the other.
+ * The solver checks with it that an answer cites a path that a read call opened.
+ */
+export declare function namesSameFile(a: string, b: string): boolean;
+/**
  * The `locate` grade.
  *
  * The grade is 1.0 when the path matches and the ranges overlap.

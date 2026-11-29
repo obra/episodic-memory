@@ -24,6 +24,7 @@ import type {
   TraceStep,
 } from '../../src/learn/types.js';
 import { safeRmSync, suppressConsole } from '../test-utils.js';
+import { getArchiveDir } from '../../src/paths.js';
 
 suppressConsole();
 
@@ -93,6 +94,7 @@ function fakeAgent(answer: string, over: Partial<{
       text: answer,
       trace: over.trace ?? [
         { tool: 'mcp__episodic-learn__search', args: { query: 'cache' }, resultAddress: null, resultChars: 42 },
+        { tool: 'mcp__episodic-learn__read', args: { path: ARCHIVE }, resultAddress: null, resultChars: 64, ok: true },
       ],
       cost: over.cost ?? { turns: 3, inputTokens: 10, outputTokens: 5, usd: 0.01 },
       outcome: over.outcome ?? 'graded',
@@ -345,7 +347,10 @@ describe('solveTask', () => {
         if (calls.length === 1) {
           return {
             text: 'Agent run failed: Reached maximum number of turns (8)',
-            trace: [{ tool: 'mcp__episodic-learn__search', args: {}, resultAddress: null, resultChars: 9 }],
+            trace: [
+              { tool: 'mcp__episodic-learn__search', args: {}, resultAddress: null, resultChars: 9 },
+              { tool: 'mcp__episodic-learn__read', args: { path: ARCHIVE }, resultAddress: null, resultChars: 9, ok: true },
+            ],
             cost: { turns: 8, inputTokens: 100, outputTokens: 10, usd: 0 },
             outcome: 'error',
             toolsSeen: [],
@@ -365,7 +370,8 @@ describe('solveTask', () => {
     expect(attempt.outcome).toBe('graded');
     expect(attempt.answer).toBe(answer);
     expect(attempt.cost.turns).toBe(9);
-    expect(attempt.trace).toHaveLength(1);
+    expect(calls[1].prompt).toContain(`- ${ARCHIVE}`);
+    expect(attempt.trace).toHaveLength(2);
   });
 
   it('sends no final call when the agent fails for another reason', async () => {
@@ -409,6 +415,107 @@ describe('solveTask', () => {
       else process.env.EPISODIC_MEMORY_LEARN_SOLVER_MAX_TURNS = prior;
     }
     expect(maxTurns).toBe(5);
+  });
+
+  /**
+   * A scripted model that searches on every one of its turns through the real tool server, then answers.
+   * `readOnTurn` adds one read of `readPath` on that turn, through the real `read` handler. The trace step
+   * records whether the read succeeded, as the runner does. The fake follows the turn the runner reports
+   * through `onTurn`, as the SDK stream would.
+   */
+  function searchingModel(answer: string, opts: { readOnTurn?: number; readPath?: string } = {}) {
+    const searchResults: Array<{ turn: number; isError: boolean; text: string }> = [];
+    const calls: any[] = [];
+    const fn = async (options: any) => {
+      calls.push(options);
+      const instance = options.server.instance as {
+        _registeredTools: Record<string, { handler: (a: any, extra: any) => Promise<any> }>;
+      };
+      const trace: TraceStep[] = [];
+      for (let turn = 1; turn <= options.maxTurns; turn++) {
+        options.onTurn?.(turn);
+        if (turn === opts.readOnTurn) {
+          const read = await instance._registeredTools.read.handler({ path: opts.readPath }, {});
+          trace.push({ tool: 'mcp__episodic-learn__read', args: { path: opts.readPath }, resultAddress: null, resultChars: 50, ok: read.isError !== true });
+          continue;
+        }
+        const result = await instance._registeredTools.search.handler({ query: 'cache decision' }, {});
+        searchResults.push({ turn, isError: result.isError === true, text: result.content[0].text });
+        trace.push({ tool: 'mcp__episodic-learn__search', args: { query: 'cache decision' }, resultAddress: null, resultChars: 10 });
+      }
+      return { text: answer, trace, cost: { turns: options.maxTurns, inputTokens: 1, outputTokens: 1, usd: 0 }, outcome: 'graded', toolsSeen: [] };
+    };
+    return { fn, calls, searchResults };
+  }
+
+  it('refuses a search after the search turns (maxTurns - 3) with a message that says to read', async () => {
+    const t = await task();
+    const snapshotId = await createSnapshot(learning, t.runId, [activeId]);
+    const model = searchingModel(`path: ${ARCHIVE}\nlines: 4-8`);
+    await solveTask(dbs, t, { snapshotId, runId: t.runId, role: 'solve', runAgent: model.fn as any, ...deps() });
+
+    expect(model.calls[0].maxTurns).toBe(8);
+    expect(model.searchResults.filter(r => r.turn <= 5).every(r => !r.isError)).toBe(true);
+    const late = model.searchResults.filter(r => r.turn > 5);
+    expect(late).toHaveLength(3);
+    for (const r of late) {
+      expect(r.isError).toBe(true);
+      expect(r.text).toMatch(/read/i);
+    }
+  });
+
+  it('takes the read turns from EPISODIC_MEMORY_LEARN_SOLVER_READ_TURNS', async () => {
+    process.env.EPISODIC_MEMORY_LEARN_SOLVER_READ_TURNS = '2';
+    try {
+      const t = await task();
+      const snapshotId = await createSnapshot(learning, t.runId, [activeId]);
+      const model = searchingModel(`path: ${ARCHIVE}\nlines: 4-8`);
+      await solveTask(dbs, t, { snapshotId, runId: t.runId, role: 'solve', runAgent: model.fn as any, ...deps() });
+      expect(model.searchResults.filter(r => r.isError).map(r => r.turn)).toEqual([7, 8]);
+      expect(model.calls[0].readHintTurn).toBe(6);
+    } finally {
+      delete process.env.EPISODIC_MEMORY_LEARN_SOLVER_READ_TURNS;
+    }
+  });
+
+  it('fails a locate answer that cites a path no read call opened, even when the path is right', async () => {
+    const t = await task();
+    const snapshotId = await createSnapshot(learning, t.runId, [activeId]);
+    const model = searchingModel(`path: ${ARCHIVE}\nlines: 4-8\nproject: proj-a`);
+    const attempt = await solveTask(dbs, t, { snapshotId, runId: t.runId, role: 'solve', runAgent: model.fn as any, ...deps() });
+    expect(attempt.outcome).toBe('graded');
+    expect(attempt.passed).toBe(false);
+    expect(attempt.score).toBe(0);
+  });
+
+  /** A conversation file inside the archive, so the real `read` handler returns its content. */
+  function archivedFile(): string {
+    const file = path.join(getArchiveDir(), 'proj-a', 's1.jsonl');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const line = JSON.stringify({ type: 'user', uuid: 'u1', timestamp: '2026-03-04T10:00:00.000Z', message: { role: 'user', content: 'Where does the cache go?' } });
+    fs.writeFileSync(file, `${line}\n`, 'utf-8');
+    return file;
+  }
+
+  it('fails an answer that cites a path whose read was refused (outside the archive)', async () => {
+    const t = await task();
+    const snapshotId = await createSnapshot(learning, t.runId, [activeId]);
+    const model = searchingModel(`path: ${ARCHIVE}\nlines: 4-8\nproject: proj-a`, { readOnTurn: 6, readPath: ARCHIVE });
+    const attempt = await solveTask(dbs, t, { snapshotId, runId: t.runId, role: 'solve', runAgent: model.fn as any, ...deps() });
+    expect(attempt.trace.find(step => step.tool.endsWith('__read'))?.ok).toBe(false);
+    expect(attempt.outcome).toBe('graded');
+    expect(attempt.passed).toBe(false);
+    expect(attempt.score).toBe(0);
+  });
+
+  it('grades a locate answer that cites a path a read call opened', async () => {
+    const file = archivedFile();
+    const t = await task({ truth: truth({ exchanges: [{ id: HEX, path: file, lineStart: 1, lineEnd: 1, sessionId: 's1' }] }) });
+    const snapshotId = await createSnapshot(learning, t.runId, [activeId]);
+    const model = searchingModel(`path: ${file}\nlines: 1-1\nproject: proj-a`, { readOnTurn: 6, readPath: file });
+    const attempt = await solveTask(dbs, t, { snapshotId, runId: t.runId, role: 'solve', runAgent: model.fn as any, ...deps() });
+    expect(attempt.passed).toBe(true);
+    expect(attempt.score).toBe(1);
   });
 });
 

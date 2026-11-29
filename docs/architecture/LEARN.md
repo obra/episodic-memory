@@ -73,7 +73,7 @@ Task kinds are `locate`, `recall`, `when` and `multi`. The signal kinds are `loc
 `solver.ts` answers one task with the knowledge that a snapshot held.
 
 - The solver runs in an isolated agent subprocess (`agent-runner.ts`). The subprocess has no built-in tools, no settings sources, no `.mcp.json`, no saved session and exactly one MCP server, the in-process `episodic-learn` server.
-- The server (`sdk-tools.ts`) serves `search`, `read`, `digest` and `skills`. These handlers (`learn-handlers.ts`) are read-only. They hide the source exchange ids of the task. Search excludes those ids and turns summaries off. The digest filters any line that cites a hidden id, and it refuses to expand one. A solver has no `handoff`. Only learners and bootstrappers also get `propose_entry`, which hands a proposal to the orchestrator and stores nothing.
+- The server (`sdk-tools.ts`) serves `search`, `read`, `digest` and `skills`. These handlers (`learn-handlers.ts`) are read-only. They hide the source exchange ids of the task. Search excludes those ids and turns summaries off. The digest filters any line that cites a hidden id, and it refuses to expand one. A solver has no `handoff`. A solver call keeps its last `SOLVER_READ_TURNS` turns for `read`: after the search turns, `search`, `digest` and `skills` refuse (`SEARCH_BUDGET_SPENT_MESSAGE`). A path answer that cites no path a successful `read` call opened scores 0. A refused read does not count. Only learners and bootstrappers also get `propose_entry`, which hands a proposal to the orchestrator and stores nothing.
 - The system prompt comes from the snapshot, not from the live store. A snapshot is the knowledge at one moment. A solver that saw a later edit would make the before and after comparison meaningless.
 - `solveTask` always stores the attempt. An attempt outcome is `graded`, `aborted`, `killed` or `error`. The learner excludes the last three from diagnosis, because they show that the run stopped early and do not show that the solver failed.
 - `grade.ts` grades by rule: `gradeLocate`, `gradeWhen` and `gradeMulti` compare the answer with the stored address. Only `gradeRecall` calls a model, through an injected judge.
@@ -149,7 +149,8 @@ The `skills` MCP tool (`skills-tool.ts`) lists, searches and loads active skills
 | Rounds | `ROUNDS` | 3 |
 | Minimum saving, percent | `MIN_SAVING` | 10 |
 | Minimum grounding | `MIN_GROUNDING` | 3 |
-| Solver turn limit | `SOLVER_MAX_TURNS` | 12 |
+| Solver turn limit | `SOLVER_MAX_TURNS` | 8 |
+| Solver read turns (the last turns, read only) | `SOLVER_READ_TURNS` | 3 |
 | Learner turn limit | `LEARNER_MAX_TURNS` | 30 |
 | Block size limit, characters | `MAX_CHARS` | 2500 |
 | Failures per leaf | `LEAF_MAX` | 12 |
@@ -181,10 +182,10 @@ The `skills` MCP tool (`skills-tool.ts`) lists, searches and loads active skills
 | `grade.ts` | `parseSolverAnswer`, `gradeLocate`, `gradeWhen`, `gradeMulti`, `gradeRecall`, `parseJudgeScore`, `samePath`. |
 | `prompts.ts` | Pure prompt builders: `solverSystemPrompt`, `bootstrapperSystemPrompt`, `bootstrapperBrief`, `mergeInstructionPrompt`, `diagnosePrompt`, `editBrief`, `splitPrompt`, `mergeEntriesPrompt`, `reflectPrompt`. |
 | `agent-runner.ts` | `runAgent`, `buildAgentQueryOptions`, `DISALLOWED_TOOLS`, `listAgentProcesses` (async), `isAgentSpawnTree`, `ProcessLister`. One of two modules that import the SDK. |
-| `sdk-tools.ts` | `buildLearnToolServer`, `servedToolNames`, `SERVER_NAME`, `PROPOSE_TOOL_NAME`. The other module that imports the SDK. |
+| `sdk-tools.ts` | `buildLearnToolServer`, `servedToolNames`, `SERVER_NAME`, `PROPOSE_TOOL_NAME`, `SearchGate`, `SEARCH_BUDGET_SPENT_MESSAGE`. The other module that imports the SDK. |
 | `learn-handlers.ts` | `learnSearch`, `learnRead`, `learnDigest`, `learnSkills`. Read-only handlers. `formatLearnSearchResults` prints each search result on one line with its archive-relative path, inside the tool result cap. |
 | `semaphore.ts` | `createSemaphore`, `globalAgentSemaphore`. |
-| `solver.ts` | `solveTask`, `solveMany`, `CallBudget`, `BudgetExhausted`, `promptInputsForSnapshot`. |
+| `solver.ts` | `solveTask`, `solveMany`, `CallBudget`, `BudgetExhausted`, `promptInputsForSnapshot`, `readPathsOf`, `citesReadPath`. |
 | `validate.ts` | `validateCandidate`, `sampleIds`. |
 | `bootstrap.ts` | `runBootstrap`, `eligibleProjects`, `bootstrapGain`, `indexExchangeResolver`. |
 | `leaf-learner.ts` | `runLeafLearner`, `suspectTaskIds`, `NAVIGATION_SLUG`, `PROCEDURE_MATCH_THRESHOLD`. |

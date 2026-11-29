@@ -63,7 +63,22 @@ export interface LearnToolServerOptions {
   allowPropose: boolean;
   /** Called once per valid proposal. Never awaited for storage. */
   onPropose?: (proposal: ProposedEntry) => void;
+  /**
+   * The search budget of a solver call. After turn `searchTurns`, `search`, `digest` and `skills`
+   * refuse with {@link SEARCH_BUDGET_SPENT_MESSAGE}, so the last turns go to `read`.
+   */
+  searchGate?: SearchGate;
 }
+
+/** The search budget of one solver call: the last turn that may search, and the current turn. */
+export interface SearchGate {
+  searchTurns: number;
+  currentTurn: () => number;
+}
+
+/** What `search`, `digest` and `skills` answer after the search turns. */
+export const SEARCH_BUDGET_SPENT_MESSAGE =
+  'The search turns are spent. Do not search again. Read the top 2 candidate paths with read, then answer with a path that you read.';
 
 /**
  * `text` cut to `maxChars` characters, with one line that states how much was cut.
@@ -83,6 +98,11 @@ function ok(text: string): { content: Array<{ type: 'text'; text: string }> } {
 /** A failed MCP tool result, bounded the same way. Errors are text, not thrown, so the model can react. */
 function fail(text: string): { content: Array<{ type: 'text'; text: string }>; isError: true } {
   return { content: [{ type: 'text', text: boundToolText(text, learnConfig().toolResultMaxChars) }], isError: true };
+}
+
+/** True when a solver call is past its search turns. */
+function searchSpent(gate: SearchGate | undefined): boolean {
+  return gate !== undefined && gate.currentTurn() > gate.searchTurns;
 }
 
 function errorText(error: unknown): string {
@@ -141,6 +161,7 @@ export function buildLearnToolServer(
         git_branch: z.string().min(1).optional(),
       },
       async args => {
+        if (searchSpent(options.searchGate)) return fail(SEARCH_BUDGET_SPENT_MESSAGE);
         try {
           return ok(await learnSearch(args, searchCtx));
         } catch (error) {
@@ -173,6 +194,7 @@ export function buildLearnToolServer(
         limit: z.number().int().min(1).max(50).optional(),
       },
       async args => {
+        if (searchSpent(options.searchGate)) return fail(SEARCH_BUDGET_SPENT_MESSAGE);
         try {
           return ok(await learnDigest(args, digestCtx));
         } catch (error) {
@@ -190,6 +212,7 @@ export function buildLearnToolServer(
         limit: z.number().int().min(1).max(50).optional(),
       },
       async args => {
+        if (searchSpent(options.searchGate)) return fail(SEARCH_BUDGET_SPENT_MESSAGE);
         try {
           return ok(await learnSkills(args));
         } catch (error) {

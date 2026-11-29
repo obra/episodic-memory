@@ -18,7 +18,7 @@
  * would make the before/after comparison meaningless.
  */
 import { type LearningTask } from './learning-db.js';
-import type { AttemptRow, KnowledgeEntry, LearnDbs } from './types.js';
+import type { AttemptRow, KnowledgeEntry, LearnDbs, TraceStep } from './types.js';
 import { runAgent, type PidRegistry } from './agent-runner.js';
 /**
  * Where a run records the PIDs it owns.
@@ -103,7 +103,14 @@ export declare function promptInputsForSnapshot(dbs: LearnDbs, snapshotId: numbe
  * The prompt of the final no-tools solver call: the task, the evidence that the tool calls returned,
  * and the request for the final answer.
  */
-export declare function finalAnswerPrompt(taskPrompt: string, evidence: string): string;
+export declare function finalAnswerPrompt(taskPrompt: string, evidence: string, readPaths?: string[]): string;
+/** The paths that the successful read calls of a trace opened, in call order, without repeats. A refused read does not count. */
+export declare function readPathsOf(trace: TraceStep[]): string[];
+/**
+ * True when the answer of a path task cites a path that a read call opened. A `when` answer names a date and
+ * a project, not a path, so it always passes this check.
+ */
+export declare function citesReadPath(kind: LearningTask['kind'], answer: string, trace: TraceStep[]): boolean;
 /**
  * Answer and grade one task.
  *

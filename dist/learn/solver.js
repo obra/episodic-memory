@@ -17,7 +17,7 @@
  * a snapshot is `K^(t)`, and a solver that saw an entry added between snapshots
  * would make the before/after comparison meaningless.
  */
-import { gradeLocate, gradeMulti, gradeRecall, gradeWhen, parseSolverAnswer } from './grade.js';
+import { gradeLocate, gradeMulti, gradeRecall, gradeWhen, namesSameFile, parseSolverAnswer } from './grade.js';
 import { getEntry, getSnapshot } from './knowledge-db.js';
 import { insertAttempt } from './learning-db.js';
 import { globalAgentSemaphore } from './semaphore.js';
@@ -151,14 +151,36 @@ async function grade(task, answer, judge) {
  * The prompt of the final no-tools solver call: the task, the evidence that the tool calls returned,
  * and the request for the final answer.
  */
-export function finalAnswerPrompt(taskPrompt, evidence) {
+export function finalAnswerPrompt(taskPrompt, evidence, readPaths = []) {
+    const read = readPaths.length > 0 ? readPaths.map(p => `- ${p}`).join('\n') : '(none)';
     return `${taskPrompt}
 
 You used all your tool turns. These are the tool results you gathered:
 
 ${evidence || '(none)'}
 
-No tool is available now. Reply with your final answer in the answer format of the system prompt.`;
+These are the paths that you read:
+
+${read}
+
+No tool is available now. Reply with your final answer in the answer format of the system prompt. The answer must cite a path that you read.`;
+}
+/** The paths that the successful read calls of a trace opened, in call order, without repeats. A refused read does not count. */
+export function readPathsOf(trace) {
+    const paths = trace
+        .filter(step => step.tool.endsWith('__read') && step.ok === true && typeof step.args?.path === 'string')
+        .map(step => String(step.args.path));
+    return [...new Set(paths)];
+}
+/**
+ * True when the answer of a path task cites a path that a read call opened. A `when` answer names a date and
+ * a project, not a path, so it always passes this check.
+ */
+export function citesReadPath(kind, answer, trace) {
+    if (kind === 'when')
+        return true;
+    const read = readPathsOf(trace);
+    return parseSolverAnswer(answer).locations.some(location => read.some(p => namesSameFile(p, location.path)));
 }
 function sumCost(a, b) {
     return {
@@ -181,10 +203,14 @@ export async function solveTask(dbs, task, options) {
     const semaphore = globalAgentSemaphore();
     const { instructions, skillsIndex } = await promptInputsForSnapshot(dbs, options.snapshotId);
     const systemPrompt = solverSystemPrompt(instructions, skillsIndex);
+    const maxTurns = options.maxTurns ?? learnConfig().solverMaxTurns;
+    const searchTurns = Math.max(1, maxTurns - learnConfig().solverReadTurns);
+    let turn = 0;
     const server = buildLearnToolServer({
         project: task.project,
         hideExchangeIds,
         allowPropose: false,
+        searchGate: { searchTurns, currentTurn: () => turn },
     });
     let text = '';
     let trace = [];
@@ -200,11 +226,15 @@ export async function solveTask(dbs, task, options) {
             systemPrompt,
             server,
             allowPropose: false,
-            maxTurns: options.maxTurns ?? learnConfig().solverMaxTurns,
+            maxTurns,
             maxBudgetUsd: perCallCapUsd,
             timeoutMs: options.timeoutMs,
             model: options.model,
             pids: options.pids,
+            onTurn: n => {
+                turn = n;
+            },
+            readHintTurn: searchTurns,
         }));
         settled = true;
         options.budget?.charge(callCostUsd(result.cost, estimateUsd), estimateUsd);
@@ -218,7 +248,7 @@ export async function solveTask(dbs, task, options) {
             settled = false;
             options.budget?.spend(estimateUsd);
             const final = await semaphore.run(() => runAgentFn({
-                prompt: finalAnswerPrompt(task.prompt, result.evidence ?? ''),
+                prompt: finalAnswerPrompt(task.prompt, result.evidence ?? '', readPathsOf(result.trace)),
                 systemPrompt,
                 server,
                 allowPropose: false,
@@ -247,7 +277,11 @@ export async function solveTask(dbs, task, options) {
     }
     let passed = false;
     let score = 0;
-    if (outcome === 'graded') {
+    // A path answer is verified only when the solver read the file it names. The read turns exist for that.
+    const unread = outcome === 'graded' && !citesReadPath(task.kind, text, trace);
+    if (unread)
+        text = `${text}\n\nNot graded: the answer cites no path that a read call opened.`;
+    if (outcome === 'graded' && !unread) {
         try {
             const graded = await grade(task, text, judge);
             passed = graded.passed;

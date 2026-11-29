@@ -33,7 +33,19 @@ export interface LearnToolServerOptions {
     allowPropose: boolean;
     /** Called once per valid proposal. Never awaited for storage. */
     onPropose?: (proposal: ProposedEntry) => void;
+    /**
+     * The search budget of a solver call. After turn `searchTurns`, `search`, `digest` and `skills`
+     * refuse with {@link SEARCH_BUDGET_SPENT_MESSAGE}, so the last turns go to `read`.
+     */
+    searchGate?: SearchGate;
 }
+/** The search budget of one solver call: the last turn that may search, and the current turn. */
+export interface SearchGate {
+    searchTurns: number;
+    currentTurn: () => number;
+}
+/** What `search`, `digest` and `skills` answer after the search turns. */
+export declare const SEARCH_BUDGET_SPENT_MESSAGE = "The search turns are spent. Do not search again. Read the top 2 candidate paths with read, then answer with a path that you read.";
 /**
  * `text` cut to `maxChars` characters, with one line that states how much was cut.
  * Every tool result stays in the prompt of every later turn, so a long result costs again on each turn.

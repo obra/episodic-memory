@@ -45,6 +45,8 @@ export interface LearnConfig {
     minSavingPct: number;
     minGrounding: number;
     solverMaxTurns: number;
+    /** The last solver turns kept for read calls (EPISODIC_MEMORY_LEARN_SOLVER_READ_TURNS). Search, digest and skills refuse after turn solverMaxTurns minus this value. */
+    solverReadTurns: number;
     /** The length limit of one learn tool result in characters (EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS). */
     toolResultMaxChars: number;
     /** The length limit of the evidence that the final no-tools solver call sees (EPISODIC_MEMORY_LEARN_FINAL_EVIDENCE_CHARS). */

@@ -136,6 +136,8 @@ export interface TraceStep {
     args: unknown;
     resultAddress: string | null;
     resultChars: number;
+    /** True when the tool returned a result, false when it returned an error. Unset until the result arrives. */
+    ok?: boolean;
 }
 /**
  * What one agent attempt cost: turns, input and output tokens, and dollars.

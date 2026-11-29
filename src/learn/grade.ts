@@ -175,6 +175,14 @@ function pathMatches(absolute: string, candidate: string): boolean {
   return fold(absolute).endsWith(`/${tail}`);
 }
 
+/**
+ * True when two paths name the same file: the same path, or one is an archive-relative tail of the other.
+ * The solver checks with it that an answer cites a path that a read call opened.
+ */
+export function namesSameFile(a: string, b: string): boolean {
+  return pathMatches(a, b) || pathMatches(b, a);
+}
+
 /** The session a path belongs to: its basename without the `.jsonl` extension. */
 function sessionOf(filePath: string): string {
   return path.basename(filePath).replace(/\.jsonl$/i, '');

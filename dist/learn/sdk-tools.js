@@ -30,6 +30,8 @@ export function servedToolNames(allowPropose) {
 }
 /** What the server says when a caller hands over a proposal, or drops one, without writing. */
 export const PROPOSAL_RECEIVED_MESSAGE = 'Proposal received. The orchestrator validates it; nothing was written by this tool.';
+/** What `search`, `digest` and `skills` answer after the search turns. */
+export const SEARCH_BUDGET_SPENT_MESSAGE = 'The search turns are spent. Do not search again. Read the top 2 candidate paths with read, then answer with a path that you read.';
 /**
  * `text` cut to `maxChars` characters, with one line that states how much was cut.
  * Every tool result stays in the prompt of every later turn, so a long result costs again on each turn.
@@ -47,6 +49,10 @@ function ok(text) {
 /** A failed MCP tool result, bounded the same way. Errors are text, not thrown, so the model can react. */
 function fail(text) {
     return { content: [{ type: 'text', text: boundToolText(text, learnConfig().toolResultMaxChars) }], isError: true };
+}
+/** True when a solver call is past its search turns. */
+function searchSpent(gate) {
+    return gate !== undefined && gate.currentTurn() > gate.searchTurns;
 }
 function errorText(error) {
     return `Error: ${error instanceof Error ? error.message : String(error)}`;
@@ -94,6 +100,8 @@ export function buildLearnToolServer(options) {
             session_id: z.string().min(1).optional(),
             git_branch: z.string().min(1).optional(),
         }, async (args) => {
+            if (searchSpent(options.searchGate))
+                return fail(SEARCH_BUDGET_SPENT_MESSAGE);
             try {
                 return ok(await learnSearch(args, searchCtx));
             }
@@ -118,6 +126,8 @@ export function buildLearnToolServer(options) {
             expand: z.string().min(1).optional(),
             limit: z.number().int().min(1).max(50).optional(),
         }, async (args) => {
+            if (searchSpent(options.searchGate))
+                return fail(SEARCH_BUDGET_SPENT_MESSAGE);
             try {
                 return ok(await learnDigest(args, digestCtx));
             }
@@ -131,6 +141,8 @@ export function buildLearnToolServer(options) {
             project: z.string().min(1).optional(),
             limit: z.number().int().min(1).max(50).optional(),
         }, async (args) => {
+            if (searchSpent(options.searchGate))
+                return fail(SEARCH_BUDGET_SPENT_MESSAGE);
             try {
                 return ok(await learnSkills(args));
             }

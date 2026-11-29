@@ -6,6 +6,7 @@ import {
   buildAgentQueryOptions,
   listAgentProcesses,
   runAgent,
+  READ_TURNS_HINT,
   type ProcSnapshot,
 } from '../../src/learn/agent-runner.js';
 import {
@@ -226,6 +227,38 @@ describe('runAgent', () => {
     expect(result.trace[0].resultAddress).toBe('/archive/proj/s1.jsonl');
     expect(result.trace[0].resultChars).toBeGreaterThan(0);
     expect(JSON.stringify(result.trace)).not.toContain('Some long result text');
+    expect(result.trace[0].ok).toBe(true);
+  });
+
+  it('records a tool result that is an error as a step that did not succeed', async () => {
+    const result = await runAgent({
+      ...baseOptions,
+      server: server(),
+      queryFn: () =>
+        (async function* () {
+          yield { type: 'system', subtype: 'init', tools: [] };
+          yield {
+            type: 'assistant',
+            message: { id: 'm1', content: [{ type: 'tool_use', id: 't1', name: 'mcp__episodic-learn__read', input: { path: '/outside.jsonl' } }] },
+          };
+          yield {
+            type: 'user',
+            message: {
+              content: [
+                {
+                  type: 'tool_result',
+                  tool_use_id: 't1',
+                  is_error: true,
+                  content: [{ type: 'text', text: 'Error: Path is outside the conversation archive: /outside.jsonl' }],
+                },
+              ],
+            },
+          };
+          yield { type: 'result', subtype: 'success', is_error: false, result: 'done', num_turns: 2 };
+        })(),
+    });
+    expect(result.trace).toHaveLength(1);
+    expect(result.trace[0].ok).toBe(false);
   });
 
   it('passes the executable option to the SDK, and a ClaudeBinError of the default stops the run before any call', async () => {
@@ -378,6 +411,36 @@ describe('runAgent', () => {
     });
     expect(hints[0]).toBeUndefined();
     expect(hints[1]).toBe('This is your last turn. Do not call a tool. Reply now with your final answer.');
+  });
+
+  it('reports each new turn once, and tells the model to read after the last search turn', async () => {
+    const hints: Array<string | undefined> = [];
+    const turns: number[] = [];
+    await runAgent({
+      ...baseOptions,
+      maxTurns: 8,
+      readHintTurn: 2,
+      onTurn: n => turns.push(n),
+      server: server(),
+      queryFn: ({ options }) =>
+        (async function* () {
+          const hook = (options as any).hooks.PostToolUse[0].hooks[0];
+          yield { type: 'system', subtype: 'init', tools: [] };
+          for (let turn = 1; turn <= 3; turn++) {
+            const message = { id: `m${turn}`, content: [{ type: 'tool_use', id: `t${turn}`, name: 'mcp__episodic-learn__search', input: {} }] };
+            // One reply can arrive as two assistant messages with one id: one turn, not two.
+            yield { type: 'assistant', message };
+            yield { type: 'assistant', message };
+            const out = await hook({ hook_event_name: 'PostToolUse' }, `t${turn}`, { signal: new AbortController().signal });
+            hints.push(out?.hookSpecificOutput?.additionalContext);
+          }
+          yield { type: 'result', subtype: 'success', is_error: false, result: 'done', num_turns: 3 };
+        })(),
+    });
+    expect(turns).toEqual([1, 2, 3]);
+    expect(hints[0]).toBeUndefined();
+    expect(hints[1]).toBe(READ_TURNS_HINT);
+    expect(hints[2]).toBeUndefined();
   });
 
   it('takes the timeout from EPISODIC_MEMORY_LEARN_AGENT_TIMEOUT_MS when the caller gives none', async () => {
