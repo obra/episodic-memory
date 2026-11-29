@@ -13,6 +13,7 @@ import {
   learnSkills,
 } from '../../src/learn/learn-handlers.js';
 import { LEARN_OFF_MESSAGE } from '../../src/learn/learn-config.js';
+import { getArchiveDir } from '../../src/paths.js';
 import { projectKeyFromCwd } from '../../src/digest-inject.js';
 import { safeRmSync, suppressConsole } from '../test-utils.js';
 
@@ -118,7 +119,7 @@ describe('learn handlers', () => {
     );
 
     expect(text).toContain('Question about authentication');
-    expect(text).not.toContain(hidden.archive_path);
+    expect(text).not.toContain(path.basename(hidden.archive_path));
     expect(text).not.toContain(path.basename(hidden.archive_path));
   });
 
@@ -127,7 +128,7 @@ describe('learn handlers', () => {
       { query: 'authentication', mode: 'text', limit: 10 },
       { hideExchangeIds: [] }
     );
-    for (const row of exchangeRows()) expect(text).toContain(row.archive_path);
+    for (const row of exchangeRows()) expect(text).toContain(path.relative(getArchiveDir(), row.archive_path));
   });
 
   it('learnSearch never prints a summary line even with the env default on', async () => {
@@ -145,7 +146,7 @@ describe('learn handlers', () => {
       { query: ['authentication', 'authentication'], limit: 10 },
       { hideExchangeIds: [hidden.id] }
     );
-    expect(text).not.toContain(hidden.archive_path);
+    expect(text).not.toContain(path.basename(hidden.archive_path));
   });
 
   it('learnRead adds auth_token from the env when the token is set', async () => {
@@ -255,4 +256,69 @@ describe('learn handlers', () => {
     expect(text).toBe(LEARN_OFF_MESSAGE);
     expect(fs.existsSync(path.join(configDir, 'learned'))).toBe(false);
   });
+
+  it('learnRead reads an archive-relative path, as the search results print it', async () => {
+    const row = exchangeRows()[0];
+    const relative = path.relative(getArchiveDir(), row.archive_path);
+    expect(path.isAbsolute(relative)).toBe(false);
+    const text = await learnRead({ path: relative });
+    expect(text).toContain('authentication');
+  });
+
+  it('learnRead still refuses a relative path that leaves the archive', async () => {
+    await expect(learnRead({ path: path.join('..', '..', 'outside.jsonl') })).rejects.toThrow(/outside the conversation archive/);
+  });
 });
+
+describe('formatLearnSearchResults', () => {
+  // The archive root of a real install, and a Codex rollout path at its real length (151 characters),
+  // the longest kind of path in the archive.
+  const ROOT = 'C:\\Users\\someone\\.claude\\episodic-memory-data\\conversation-archive';
+
+  function result(i: number): any {
+    const archivePath = path.win32.join(
+      ROOT,
+      '2026',
+      '10',
+      '14',
+      `rollout-2026-10-14T09-11-31-01a13ac1-06e9-7e12-86e6-17b11385c4${String(i).padStart(2, '0')}.jsonl`
+    );
+    return {
+      exchange: { project: '14', timestamp: '2026-10-14T14:11:40.530Z', archivePath, lineStart: 72758 + i, lineEnd: 72964 + i },
+      snippet: `snippet ${i} ` + 'w'.repeat(300),
+      similarity: 0.5,
+    };
+  }
+
+  it('keeps all 10 paths, line ranges and snippets of a 10-result search under the tool result cap', async () => {
+    const { formatLearnSearchResults } = await import('../../src/learn/learn-handlers.js');
+    const results = Array.from({ length: 10 }, (_, i) => result(i));
+    const text = formatLearnSearchResults(results, 2000, ROOT);
+    expect(text.length).toBeLessThanOrEqual(2000);
+    expect(text).toContain(ROOT);
+    for (const r of results) {
+      expect(text).toContain(r.exchange.archivePath.slice(ROOT.length + 1));
+      expect(text).toContain(`${r.exchange.lineStart}-${r.exchange.lineEnd}`);
+    }
+    for (let i = 0; i < 10; i++) expect(text).toContain(`snippet ${i} www`);
+  });
+
+  it('prints a path outside the archive root in full', async () => {
+    const { formatLearnSearchResults } = await import('../../src/learn/learn-handlers.js');
+    const outside = result(1);
+    outside.exchange.archivePath = 'D:\\elsewhere\\x.jsonl';
+    expect(formatLearnSearchResults([outside], 2000, ROOT)).toContain('D:\\elsewhere\\x.jsonl');
+  });
+
+  it('gives a short result list its full snippets', async () => {
+    const { formatLearnSearchResults } = await import('../../src/learn/learn-handlers.js');
+    const text = formatLearnSearchResults([result(1)], 2000, ROOT);
+    expect(text).toContain('snippet 1 ' + 'w'.repeat(150));
+  });
+
+  it('says so when there is no result', async () => {
+    const { formatLearnSearchResults } = await import('../../src/learn/learn-handlers.js');
+    expect(formatLearnSearchResults([], 2000, ROOT)).toBe('No results found.');
+  });
+});
+

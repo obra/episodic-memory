@@ -17,16 +17,62 @@
  * subprocess never carries the host's `auth_token`, and a run with
  * `EPISODIC_MEMORY_MCP_TOKEN` set must still be able to read.
  */
+import path from 'path';
 import { initDatabase } from '../db.js';
+import { getArchiveDir } from '../paths.js';
 import { getRequiredMcpToken } from '../mcp-auth.js';
 import { handleToolCall } from '../mcp-tools.js';
 import { buildDigestText, digestMaxChars } from '../digest-inject.js';
 import { searchDigest } from '../digest-db.js';
 import { skillsToolText } from './skills-tool.js';
+import { learnConfig } from './learn-config.js';
 /** What `learnDigest` says when asked to expand an id it must not show. */
 export const HIDDEN_EXPAND_MESSAGE = 'That exchange is not available in this session. Search for the conversation instead.';
 function hiddenSet(ids) {
     return new Set((ids ?? []).filter(id => typeof id === 'string' && id.length > 0));
+}
+/** `filePath` relative to `root` when it lies inside it (lexical; separators and case folded), else unchanged. */
+function relativeToRoot(filePath, root) {
+    const fold = (p) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+    const prefix = `${fold(root)}/`;
+    return fold(filePath).startsWith(prefix) ? filePath.slice(prefix.length) : filePath;
+}
+/**
+ * The search results as a solver sees them, in at most `maxChars` characters.
+ *
+ * Each result keeps its project, date, line range and archive-relative path, because the solver needs them
+ * to read the file and to answer. The snippets share the characters that are left, equally.
+ * A result list in the shared `formatResults` format holds about 400 characters per result, so a cut
+ * at the tool result cap removed whole results, and with them their paths.
+ *
+ * @param results The results, best first.
+ * @param maxChars The tool result cap (`EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS`).
+ */
+export function formatLearnSearchResults(results, maxChars, archiveRoot) {
+    if (results.length === 0)
+        return 'No results found.';
+    const header = `Found ${results.length} result${results.length > 1 ? 's' : ''}. ` +
+        `Paths are relative to the archive root ${archiveRoot}; pass them to read as printed.\n`;
+    const fixed = results.map((result, index) => {
+        const date = new Date(result.exchange.timestamp).toISOString().split('T')[0];
+        const share = result.averageSimilarity ?? result.similarity;
+        const pct = share !== undefined ? ` ${Math.round(share * 100)}%` : '';
+        return (`${index + 1}. [${result.exchange.project}, ${date}]${pct} ${relativeToRoot(result.exchange.archivePath, archiveRoot)} ` +
+            `lines ${result.exchange.lineStart}-${result.exchange.lineEnd}\n`);
+    });
+    const fixedChars = header.length + fixed.reduce((sum, part) => sum + part.length, 0);
+    // Each snippet line adds `   "` and `"\n` (6 characters) around its text.
+    const perSnippet = Math.floor((maxChars - fixedChars) / results.length) - 6;
+    return (header +
+        results
+            .map((result, index) => {
+            const text = result.snippet.replace(/\s+/g, ' ').trim();
+            if (perSnippet <= 0 || text.length === 0)
+                return fixed[index];
+            const cut = text.length > perSnippet ? `${text.slice(0, Math.max(0, perSnippet - 3))}...` : text;
+            return `${fixed[index]}   "${cut}"\n`;
+        })
+            .join(''));
 }
 /**
  * `search` as a solver sees it.
@@ -37,7 +83,7 @@ function hiddenSet(ids) {
  * a vector query ranked.
  */
 export async function learnSearch(args, ctx) {
-    const { searchConversations, searchMultipleConcepts, formatResults, formatMultiConceptResults, } = await import('../search.js');
+    const { searchConversations, searchMultipleConcepts, } = await import('../search.js');
     const hideExchangeIds = (ctx.hideExchangeIds ?? []).filter(id => typeof id === 'string' && id.length > 0);
     if (Array.isArray(args.query)) {
         const results = await searchMultipleConcepts(args.query, {
@@ -51,7 +97,7 @@ export async function learnSearch(args, ctx) {
             includeSummaries: false,
             useSharedReader: true,
         });
-        return formatMultiConceptResults(results, args.query);
+        return formatLearnSearchResults(results, learnConfig().toolResultMaxChars, getArchiveDir());
     }
     const results = await searchConversations(args.query, {
         mode: args.mode ?? 'both',
@@ -65,7 +111,7 @@ export async function learnSearch(args, ctx) {
         includeSummaries: false,
         useSharedReader: true,
     });
-    return formatResults(results);
+    return formatLearnSearchResults(results, learnConfig().toolResultMaxChars, getArchiveDir());
 }
 /**
  * `read`, through the production handler.
@@ -77,8 +123,11 @@ export async function learnSearch(args, ctx) {
  */
 export async function learnRead(args) {
     const token = getRequiredMcpToken();
+    // The search results print archive-relative paths. The production handler still checks that the
+    // resolved path stays inside the archive.
+    const relative = !path.isAbsolute(args.path) && !/^[A-Za-z]:/.test(args.path);
     const payload = {
-        path: args.path,
+        path: relative ? path.join(getArchiveDir(), args.path) : args.path,
         ...(args.startLine !== undefined ? { startLine: args.startLine } : {}),
         ...(args.endLine !== undefined ? { endLine: args.endLine } : {}),
         ...(token !== undefined ? { auth_token: token } : {}),

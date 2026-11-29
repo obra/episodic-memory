@@ -121,6 +121,18 @@ describe('gradeLocate', () => {
     expect(result).toEqual({ passed: false, score: 0.5 });
   });
 
+  it('scores 1.0 for the archive-relative path that the search results print', () => {
+    for (const relative of ['proj/s1.jsonl', 'proj\\s1.jsonl', 'PROJ/S1.jsonl']) {
+      const result = gradeLocate(truth(), parseSolverAnswer(`path: ${relative}\nlines: 15-25`));
+      expect(result, relative).toEqual({ passed: true, score: 1 });
+    }
+  });
+
+  it('gives a relative path that names another folder no full match', () => {
+    const result = gradeLocate(truth(), parseSolverAnswer('path: other/s1.jsonl\nlines: 15-25'));
+    expect(result.passed).toBe(false);
+  });
+
   it('scores 0 for a different file', () => {
     const result = gradeLocate(truth(), parseSolverAnswer('path: /other/session.jsonl\nlines: 1-5'));
     expect(result).toEqual({ passed: false, score: 0 });

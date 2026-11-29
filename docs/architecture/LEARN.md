@@ -182,7 +182,7 @@ The `skills` MCP tool (`skills-tool.ts`) lists, searches and loads active skills
 | `prompts.ts` | Pure prompt builders: `solverSystemPrompt`, `bootstrapperSystemPrompt`, `bootstrapperBrief`, `mergeInstructionPrompt`, `diagnosePrompt`, `editBrief`, `splitPrompt`, `mergeEntriesPrompt`, `reflectPrompt`. |
 | `agent-runner.ts` | `runAgent`, `buildAgentQueryOptions`, `DISALLOWED_TOOLS`, `listAgentProcesses` (async), `isAgentSpawnTree`, `ProcessLister`. One of two modules that import the SDK. |
 | `sdk-tools.ts` | `buildLearnToolServer`, `servedToolNames`, `SERVER_NAME`, `PROPOSE_TOOL_NAME`. The other module that imports the SDK. |
-| `learn-handlers.ts` | `learnSearch`, `learnRead`, `learnDigest`, `learnSkills`. Read-only handlers. |
+| `learn-handlers.ts` | `learnSearch`, `learnRead`, `learnDigest`, `learnSkills`. Read-only handlers. `formatLearnSearchResults` prints each search result on one line with its archive-relative path, inside the tool result cap. |
 | `semaphore.ts` | `createSemaphore`, `globalAgentSemaphore`. |
 | `solver.ts` | `solveTask`, `solveMany`, `CallBudget`, `BudgetExhausted`, `promptInputsForSnapshot`. |
 | `validate.ts` | `validateCandidate`, `sampleIds`. |

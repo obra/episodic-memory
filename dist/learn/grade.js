@@ -121,6 +121,22 @@ export function samePath(a, b) {
         return true;
     return process.platform === 'win32' && left.toLowerCase() === right.toLowerCase();
 }
+/**
+ * True when `candidate` names the file `absolute`: the same path, or a relative path that ends it.
+ * The learn search tool prints archive paths relative to the archive root, so a solver can answer
+ * with that relative form. The compare is lexical: separators and case are folded.
+ */
+function pathMatches(absolute, candidate) {
+    if (samePath(absolute, candidate))
+        return true;
+    if (!candidate || isWindowsShaped(candidate) || candidate.startsWith('/'))
+        return false;
+    const fold = (p) => p.replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\.\//, '').toLowerCase();
+    const tail = fold(candidate);
+    if (tail.length === 0 || tail.split('/').includes('..'))
+        return false;
+    return fold(absolute).endsWith(`/${tail}`);
+}
 /** The session a path belongs to: its basename without the `.jsonl` extension. */
 function sessionOf(filePath) {
     return path.basename(filePath).replace(/\.jsonl$/i, '');
@@ -130,7 +146,7 @@ function refsOf(truth) {
 }
 /** True when an answer location matches one truth address (path, and range if known). */
 function locates(ref, location) {
-    if (!samePath(ref.path, location.path))
+    if (!pathMatches(ref.path, location.path))
         return false;
     if (location.lineStart === undefined)
         return true;
@@ -155,7 +171,7 @@ export function gradeLocate(truth, answer) {
     let best = 0;
     for (const ref of refs) {
         for (const location of locations) {
-            if (!samePath(ref.path, location.path)) {
+            if (!pathMatches(ref.path, location.path)) {
                 // A different archive path can still name the same session (a moved file).
                 if (ref.sessionId && sessionOf(location.path) === ref.sessionId) {
                     best = Math.max(best, 0.5);

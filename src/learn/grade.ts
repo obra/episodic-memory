@@ -161,6 +161,20 @@ export function samePath(a: string, b: string): boolean {
   return process.platform === 'win32' && left.toLowerCase() === right.toLowerCase();
 }
 
+/**
+ * True when `candidate` names the file `absolute`: the same path, or a relative path that ends it.
+ * The learn search tool prints archive paths relative to the archive root, so a solver can answer
+ * with that relative form. The compare is lexical: separators and case are folded.
+ */
+function pathMatches(absolute: string, candidate: string): boolean {
+  if (samePath(absolute, candidate)) return true;
+  if (!candidate || isWindowsShaped(candidate) || candidate.startsWith('/')) return false;
+  const fold = (p: string) => p.replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\.\//, '').toLowerCase();
+  const tail = fold(candidate);
+  if (tail.length === 0 || tail.split('/').includes('..')) return false;
+  return fold(absolute).endsWith(`/${tail}`);
+}
+
 /** The session a path belongs to: its basename without the `.jsonl` extension. */
 function sessionOf(filePath: string): string {
   return path.basename(filePath).replace(/\.jsonl$/i, '');
@@ -172,7 +186,7 @@ function refsOf(truth: TaskTruth): SourceRef[] {
 
 /** True when an answer location matches one truth address (path, and range if known). */
 function locates(ref: SourceRef, location: AnswerLocation): boolean {
-  if (!samePath(ref.path, location.path)) return false;
+  if (!pathMatches(ref.path, location.path)) return false;
   if (location.lineStart === undefined) return true;
   const start = location.lineStart;
   const end = location.lineEnd ?? location.lineStart;
@@ -196,7 +210,7 @@ export function gradeLocate(truth: TaskTruth, answer: ParsedAnswer): Grade {
   let best = 0;
   for (const ref of refs) {
     for (const location of locations) {
-      if (!samePath(ref.path, location.path)) {
+      if (!pathMatches(ref.path, location.path)) {
         // A different archive path can still name the same session (a moved file).
         if (ref.sessionId && sessionOf(location.path) === ref.sessionId) {
           best = Math.max(best, 0.5);

@@ -1809,7 +1809,7 @@ The codebase is organized into the following modules:
 
 **Exports:**
 - Interfaces: `LearnSearchArgs`, `LearnReadArgs`, `LearnDigestArgs`, `LearnContext`, `LearnDigestContext`
-- Functions: `learnSearch`, `learnRead`, `learnDigest`, `learnSkills`
+- Functions: `formatLearnSearchResults`, `learnSearch`, `learnRead`, `learnDigest`, `learnSkills`
 - Constants: `HIDDEN_EXPAND_MESSAGE`
 
 ---

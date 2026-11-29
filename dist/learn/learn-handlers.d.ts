@@ -68,6 +68,31 @@ export interface LearnDigestContext {
 }
 /** What `learnDigest` says when asked to expand an id it must not show. */
 export declare const HIDDEN_EXPAND_MESSAGE = "That exchange is not available in this session. Search for the conversation instead.";
+/** One search hit as `formatLearnSearchResults` reads it: a plain or a multi-concept result. */
+interface LearnSearchHit {
+    exchange: {
+        project: string;
+        timestamp: string;
+        archivePath: string;
+        lineStart: number;
+        lineEnd: number;
+    };
+    snippet: string;
+    similarity?: number;
+    averageSimilarity?: number;
+}
+/**
+ * The search results as a solver sees them, in at most `maxChars` characters.
+ *
+ * Each result keeps its project, date, line range and archive-relative path, because the solver needs them
+ * to read the file and to answer. The snippets share the characters that are left, equally.
+ * A result list in the shared `formatResults` format holds about 400 characters per result, so a cut
+ * at the tool result cap removed whole results, and with them their paths.
+ *
+ * @param results The results, best first.
+ * @param maxChars The tool result cap (`EPISODIC_MEMORY_LEARN_TOOL_RESULT_MAX_CHARS`).
+ */
+export declare function formatLearnSearchResults(results: LearnSearchHit[], maxChars: number, archiveRoot: string): string;
 /**
  * `search` as a solver sees it.
  *
@@ -96,3 +121,4 @@ export declare function learnRead(args: LearnReadArgs): Promise<string>;
 export declare function learnDigest(args: LearnDigestArgs, ctx: LearnDigestContext): Promise<string>;
 /** `skills`, read-only, through the same implementation the MCP tool uses. */
 export declare function learnSkills(args: SkillsToolParams): Promise<string>;
+export {};
