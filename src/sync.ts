@@ -172,8 +172,10 @@ function copyIfNewer(src: string, dest: string): boolean {
 
   // Atomic copy: temp file + rename. On Windows another process can hold dest open for a moment
   // (a reader, the search indexer, a virus scanner). The rename then retries EPERM and EBUSY.
-  // When every attempt fails, the copy removes the temp file. The archive then keeps no *.tmp.* file (F10).
-  // The archive copy keeps its older time, so the next sync copies the file again.
+  // The copy always removes the temp file. The archive then keeps no *.tmp.* file (F10).
+  // A rename that replaces a file needs exclusive access, so a reader that holds the copy longer than the retries
+  // stops it. A reader that shares write access does not stop a write into the file. The copy then writes in place.
+  // When that also fails, the archive copy keeps its older time, so the next sync copies the file again.
   const tempDest = `${dest}.tmp.${process.pid}.${Math.random().toString(36).slice(2)}`;
   try {
     fs.copyFileSync(src, tempDest);
@@ -181,12 +183,55 @@ function copyIfNewer(src: string, dest: string): boolean {
   } catch (err) {
     try { fs.unlinkSync(tempDest); } catch {}
     if (isSharingViolation(err)) {
+      try {
+        overwriteInPlace(src, dest);
+        return true;
+      } catch {
+        // The in-place write failed too. The error of the rename is the one to report.
+      }
       const message = err instanceof Error ? err.message : String(err);
       throw new Error(`${message}. Another process holds the archive copy open; the next sync copies the file again`, { cause: err });
     }
     throw err;
   }
   return true;
+}
+
+/** The size of one read of `overwriteInPlace`. */
+const IN_PLACE_CHUNK_BYTES = 1024 * 1024;
+
+/**
+ * Write the content of `src` into the existing file `dest` without replacing the file.
+ *
+ * The write starts at offset 0 and the function cuts `dest` to the size of `src` at the end, so a reader never sees an
+ * empty file. A transcript is append-only, so the first bytes do not change. When the write fails, the function sets the
+ * time of `dest` to the epoch, because a changed time would make the next sync skip a file that holds a partial write.
+ *
+ * @throws the first error of the open, the write or the cut
+ */
+function overwriteInPlace(src: string, dest: string): void {
+  const input = fs.openSync(src, 'r');
+  try {
+    const output = fs.openSync(dest, 'r+');
+    try {
+      const buffer = Buffer.allocUnsafe(IN_PLACE_CHUNK_BYTES);
+      let position = 0;
+      for (;;) {
+        const read = fs.readSync(input, buffer, 0, buffer.length, position);
+        if (read === 0) break;
+        fs.writeSync(output, buffer, 0, read, position);
+        position += read;
+      }
+      fs.ftruncateSync(output, position);
+    } catch (error) {
+      try { fs.futimesSync(output, new Date(), new Date(0)); } catch {}
+      throw error;
+    } finally {
+      fs.closeSync(output);
+    }
+  } finally {
+    fs.closeSync(input);
+  }
 }
 
 /**

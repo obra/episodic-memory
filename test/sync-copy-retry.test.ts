@@ -118,6 +118,39 @@ describe('syncConversations copy', () => {
     expect(fs.readFileSync(join(archive, 'project-a', 'session-1.jsonl'), 'utf-8')).toBe(fs.readFileSync(source, 'utf-8'));
   });
 
+  it('records the rename error when the rename and the in-place write both fail, and the next sync copies again', async () => {
+    const { projects, archive, source } = setUp();
+    await syncConversations(projects, archive, { skipIndex: true, skipSummaries: true });
+    const copy = join(archive, 'project-a', 'session-1.jsonl');
+    const before = fs.readFileSync(copy, 'utf-8');
+    fs.appendFileSync(source, '{"type":"assistant"}\n');
+    const later = new Date(Date.now() + 1000);
+    fs.utimesSync(source, later, later);
+
+    failRenames('EPERM', Number.POSITIVE_INFINITY, isTempCopy);
+    const realWrite = fs.writeSync;
+    // The in-place write fails after its first chunk, as a full disk would.
+    vi.spyOn(fs, 'writeSync').mockImplementation(((fd: number, ...rest: unknown[]) => {
+      realWrite.call(fs, fd, Buffer.from('X'), 0, 1, 0);
+      throw fsError('ENOSPC');
+    }) as unknown as typeof fs.writeSync);
+    const result = await syncConversations(projects, archive, { skipIndex: true, skipSummaries: true });
+    expect(result.copied).toBe(0);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0].error).toMatch(/EPERM/);
+    expect(result.errors[0].error).toMatch(/the next sync copies the file again/);
+    expect(tempFiles(archive)).toEqual([]);
+    // The partial write must not make the copy look current.
+    expect(fs.statSync(copy).mtimeMs).toBe(0);
+    expect(fs.readFileSync(copy, 'utf-8')).not.toBe(before);
+
+    vi.restoreAllMocks();
+    const next = await syncConversations(projects, archive, { skipIndex: true, skipSummaries: true });
+    expect(next.errors).toEqual([]);
+    expect(next.copied).toBe(1);
+    expect(fs.readFileSync(copy, 'utf-8')).toBe(fs.readFileSync(source, 'utf-8'));
+  });
+
   it('reports any other rename error with its own text', async () => {
     const { projects, archive } = setUp();
     const spy = failRenames('ENOSPC', Number.POSITIVE_INFINITY, isTempCopy);
@@ -128,6 +161,44 @@ describe('syncConversations copy', () => {
     expect(result.errors[0].error).not.toMatch(/archive copy open/);
     expect(tempFiles(archive)).toEqual([]);
   });
+
+  it('copies in place when a reader holds the archive copy longer than every rename attempt', async () => {
+    // A rename that replaces a file needs exclusive access, so any open handle stops it. The reader here holds the copy
+    // for 4.5 s, longer than the 2.54 s of ARCHIVE_RENAME_ATTEMPTS. The sync then writes into the copy in place, which a
+    // reader that shares write access does not stop. On Linux and macOS the rename never waits, so this passes at once.
+    const { projects, archive, source } = setUp();
+    await syncConversations(projects, archive, { skipIndex: true, skipSummaries: true });
+    fs.appendFileSync(source, '{"type":"assistant"}\n');
+    // The archive copy is 20 s old and the source 10 s old, so the sync copies and the new copy is current.
+    const copyPath = join(archive, 'project-a', 'session-1.jsonl');
+    const old = (secondsAgo: number) => new Date(Date.now() - secondsAgo * 1000);
+    fs.utimesSync(copyPath, old(20), old(20));
+    fs.utimesSync(source, old(10), old(10));
+
+    const copy = join(archive, 'project-a', 'session-1.jsonl');
+    const holder: ChildProcess = spawn(process.execPath, [
+      '-e',
+      "const fs=require('fs');const fd=fs.openSync(process.argv[1],'r');" +
+        "process.stdout.write('ready\\n');setTimeout(()=>{fs.closeSync(fd);process.exit(0);},4500);",
+      copy,
+    ]);
+    const exited = new Promise<void>(resolve => holder.on('exit', () => resolve()));
+    try {
+      await new Promise<void>((resolve, reject) => {
+        holder.stdout!.on('data', chunk => { if (String(chunk).includes('ready')) resolve(); });
+        holder.on('error', reject);
+      });
+      const result = await syncConversations(projects, archive, { skipIndex: true, skipSummaries: true });
+      expect(result.errors).toEqual([]);
+      expect(result.copied).toBe(1);
+      expect(fs.readFileSync(copy, 'utf-8')).toBe(fs.readFileSync(source, 'utf-8'));
+      expect(tempFiles(archive)).toEqual([]);
+      // The copy is current, so the next sync skips it.
+      expect(fs.statSync(copy).mtimeMs).toBeGreaterThanOrEqual(fs.statSync(source).mtimeMs);
+    } finally {
+      await exited;
+    }
+  }, 20_000);
 
   it('waits longer than one second for the archive copy while a reader holds it open', async () => {
     // On Windows an open handle on the archive copy makes the replace by renameSync fail with EPERM.
