@@ -33,16 +33,27 @@ export declare const DEP_SENTINELS: string[];
  */
 export declare function onnxBindingState(nodeModulesPath: string, platform?: string, arch?: string): 'present' | 'missing' | 'unshipped';
 /**
+ * Return the directories of the JS sentinel packages whose entry file is absent.
+ *
+ * An interrupted `npm install` can leave a package with its `package.json` and without its `dist/`. A `package.json`
+ * alone does not show that the package is complete. A package is broken when its manifest parses, names a `main` file,
+ * and neither that path, nor that path with `.js`, nor `<main>/index.js` is a file. A sentinel that is absent is not
+ * listed (the sentinel check reports it). A manifest that cannot be parsed, or that has no `main`, is not judged.
+ * The function reads file names and manifests only and loads no package.
+ */
+export declare function brokenSentinelPackages(nodeModulesPath: string): string[];
+/**
  * Return true when `node_modules` holds the packages that the plugin needs.
  *
- * The folder must exist. Every path in `JS_SENTINELS` must exist, and the `onnxruntime-node` binding must not be
+ * The folder must exist. Every path in `JS_SENTINELS` must exist, no JS sentinel package may lack its entry file (see
+ * `brokenSentinelPackages`), and the `onnxruntime-node` binding must not be
  * `missing` (see `onnxBindingState`). The function checks file names only and loads no package.
  */
 export declare function nodeModulesIsHealthy(nodeModulesPath: string): boolean;
 /**
  * What a caller must run next to make node_modules usable.
  *
- * - `install`: the folder or a package is missing.
+ * - `install`: the folder or a package is missing, or a JS sentinel package lacks its entry file.
  * - `reinstall-onnx`: the `onnxruntime-node` binding is `missing`. `npm install` does not restore
  *   one file inside an installed package, so the caller deletes the package directory first.
  *

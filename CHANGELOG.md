@@ -22,6 +22,8 @@
 
 ### Fixed
 
+- A package with its `package.json` and without its entry file no longer passes the dependency check. `src/deps-health.ts` reads the `main` of each JS sentinel package (`@huggingface/tokenizers`, `onnxruntime-common`, `onnxruntime-node`). When the manifest names a `main` and no such file exists, `repairPlan` gives `install`, and the install step removes that package directory first, because `npm install` does not restore a package that has its `package.json`. Measured with npm: a run killed after 4 s left 4 packages with a `package.json` and no `main` file. The hidden lock file `node_modules/.package-lock.json` is absent after every killed run and present after a complete one, but a tree from `bun install` has none, and the file cannot show a file deleted later, so the check reads the entry file instead.
+
 - `docs/architecture/API.md` lists `EPISODIC_MEMORY_CLAUDE_BIN`, `EPISODIC_MEMORY_DISABLE_AUTO_SYNC`, `EPISODIC_MEMORY_SKIP_SUMMARIES` and `EPISODIC_MEMORY_PROC_LISTER` in its environment table.
 
 - `cli/ensure-deps.js` no longer runs a failed `npm install` of a missing package on every start. A failed install (npm fails, or the package is still missing after it) writes `.episodic-memory-install-failed` in the plugin root. Within 24 hours of that file, the next start runs no npm and fails as before, with one stderr line that names the file. Delete the file to retry now, or set `EPISODIC_MEMORY_INSTALL_RETRY_HOURS` (a whole number of hours, default 24). A working install removes it. This is the same rule as the `onnxruntime-node` reinstall marker.

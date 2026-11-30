@@ -3,7 +3,7 @@
  * Dependency-free (fs/path only) so callers can import it before npm install.
  */
 
-import { existsSync, readdirSync } from 'fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { dirname, join } from 'path';
 
 /** JS-only sentinels: present whenever the packages are installed at all, binding or not. */
@@ -78,22 +78,61 @@ function anyOnnxBinding(napiDir: string): boolean {
   );
 }
 
+/** True when `path` is a file. */
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Return the directories of the JS sentinel packages whose entry file is absent.
+ *
+ * An interrupted `npm install` can leave a package with its `package.json` and without its `dist/`. A `package.json`
+ * alone does not show that the package is complete. A package is broken when its manifest parses, names a `main` file,
+ * and neither that path, nor that path with `.js`, nor `<main>/index.js` is a file. A sentinel that is absent is not
+ * listed (the sentinel check reports it). A manifest that cannot be parsed, or that has no `main`, is not judged.
+ * The function reads file names and manifests only and loads no package.
+ */
+export function brokenSentinelPackages(nodeModulesPath: string): string[] {
+  const broken: string[] = [];
+  for (const rel of JS_SENTINELS) {
+    const manifest = join(nodeModulesPath, rel);
+    if (!existsSync(manifest)) continue;
+    let main: unknown;
+    try {
+      main = (JSON.parse(readFileSync(manifest, 'utf-8')) as { main?: unknown } | null)?.main;
+    } catch {
+      continue;
+    }
+    if (typeof main !== 'string' || main === '') continue;
+    const dir = dirname(manifest);
+    const entry = join(dir, main);
+    if (![entry, `${entry}.js`, join(entry, 'index.js')].some(isFile)) broken.push(dir);
+  }
+  return broken;
+}
+
 /**
  * Return true when `node_modules` holds the packages that the plugin needs.
  *
- * The folder must exist. Every path in `JS_SENTINELS` must exist, and the `onnxruntime-node` binding must not be
+ * The folder must exist. Every path in `JS_SENTINELS` must exist, no JS sentinel package may lack its entry file (see
+ * `brokenSentinelPackages`), and the `onnxruntime-node` binding must not be
  * `missing` (see `onnxBindingState`). The function checks file names only and loads no package.
  */
 export function nodeModulesIsHealthy(nodeModulesPath: string): boolean {
   if (!existsSync(nodeModulesPath)) return false;
   if (!JS_SENTINELS.every((rel) => existsSync(join(nodeModulesPath, rel)))) return false;
+  if (brokenSentinelPackages(nodeModulesPath).length > 0) return false;
   return onnxBindingState(nodeModulesPath) !== 'missing';
 }
 
 /**
  * What a caller must run next to make node_modules usable.
  *
- * - `install`: the folder or a package is missing.
+ * - `install`: the folder or a package is missing, or a JS sentinel package lacks its entry file.
  * - `reinstall-onnx`: the `onnxruntime-node` binding is `missing`. `npm install` does not restore
  *   one file inside an installed package, so the caller deletes the package directory first.
  *
@@ -104,6 +143,7 @@ export function repairPlan(nodeModulesPath: string): 'none' | 'install' | 'reins
   if (!existsSync(nodeModulesPath)) return 'install';
   if (nodeModulesIsHealthy(nodeModulesPath)) return 'none';
   if (JS_SENTINELS.some((rel) => !existsSync(join(nodeModulesPath, rel)))) return 'install';
+  if (brokenSentinelPackages(nodeModulesPath).length > 0) return 'install';
   if (onnxBindingState(nodeModulesPath) === 'missing') return 'reinstall-onnx';
   return 'none';
 }

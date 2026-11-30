@@ -50,7 +50,7 @@ items move between sections as state changes.
   - [x] S3: dependency and repair removal, CI matrix, floor
   - [x] S4: docs
 - [x] **A failed dependency install retries at every start.** `cli/ensure-deps.js` runs `npm install` again at each start after a failure. Add a failure marker with a 24-hour wait, like the onnx marker.
-- [ ] **The dependency sentinels check only that a `package.json` exists.** A package without its `dist/` passes. Measure first whether npm's `node_modules/.package-lock.json` can serve as an install-complete marker.
+- [x] **The dependency sentinels check only that a `package.json` exists.** A package without its `dist/` passes. Measure first whether npm's `node_modules/.package-lock.json` can serve as an install-complete marker.
 - [ ] **Drop the three vec0 shadow tables and record `vec_exchanges` as kept.** `DROP TABLE vec_exchanges` fails with `no such module: vec0`. The three shadow tables can go after the copy; `vec_exchanges` itself stays.
 - [x] **`doctor` creates an empty config directory when none exists.** Reported by the S3 challenger; verify, then make doctor read-only.
 - [x] **Self-organized topic memory (SOMEM)** — from arXiv paper "Can LLM Agents Organize Their Own Memory?" (Fu, Qi et al.). The sync job writes agent-organized Topic documents that cite exchanges; the runtime validates each edit and derives backlinks and a timeline. Scope: Topic + validation + backlinks + timeline + MCP search/read; Core and Recent left out (the digest covers them; paper ablation shows them within noise). Spec and plan under `docs/superpowers/`.

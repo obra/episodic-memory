@@ -314,6 +314,25 @@ describe('ensureDeps failure marker of the install step', () => {
   });
 });
 
+
+describe('ensureDeps repair of a package without its entry file', () => {
+  it('removes the package directory before npm runs, so npm extracts the package again', () => {
+    const root = pluginRoot();
+    const pkg = join(root, 'node_modules', 'onnxruntime-common');
+    writeFileSync(join(pkg, 'package.json'), JSON.stringify({ main: 'dist/cjs/index.js' }));
+    const calls: boolean[] = [];
+    const npm = (cwd: string) => {
+      calls.push(existsSync(pkg));
+      touch(join(pkg, 'dist', 'cjs', 'index.js'));
+      writeFileSync(join(pkg, 'package.json'), JSON.stringify({ main: 'dist/cjs/index.js' }));
+    };
+    const { result } = stderrOf(() => ensureDeps(root, { npm }));
+    expect(result).toBe('install');
+    expect(calls).toEqual([false]);
+    expect(existsSync(join(pkg, 'dist', 'cjs', 'index.js'))).toBe(true);
+  });
+});
+
 /**
  * A sleep seam that runs `onFirst` at the first call and throws after 1000 calls. The wait loop is
  * synchronous, so a loop that never ends would block the test runner; the throw ends it with a failure.

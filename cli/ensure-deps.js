@@ -8,7 +8,7 @@
 import { spawnSync } from 'child_process';
 import { existsSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { ONNX_BINDING, onnxBindingState, repairPlan } from '../dist/deps-health.js';
+import { ONNX_BINDING, brokenSentinelPackages, onnxBindingState, repairPlan } from '../dist/deps-health.js';
 import { acquireLock, releaseLock } from '../dist/lockfile.js';
 import { renameWithRetry, sleepSync } from '../dist/fs-retry.js';
 import { envPositiveInt } from '../dist/constants.js';
@@ -310,6 +310,11 @@ function installMissing(pluginRoot, nodeModules, options) {
   if (failedAt !== null && Date.now() - failedAt < retryMs) {
     console.error(`episodic-memory: a package is missing; the last install failed (${marker}); delete that file to retry now`);
     return;
+  }
+  // `npm install` does not restore a package that has its `package.json` and lacks its files, so the package goes first.
+  for (const dir of brokenSentinelPackages(nodeModules)) {
+    console.error(`episodic-memory: ${dir} has no entry file; removing the package so that npm installs it again`);
+    if (!removeBestEffort(dir, rm)) return;
   }
   console.error('Installing episodic-memory dependencies (first run only, 30-60 s)...');
   try {

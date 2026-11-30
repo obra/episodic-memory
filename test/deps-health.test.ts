@@ -5,6 +5,7 @@ import os from 'os';
 import {
   DEP_SENTINELS,
   JS_SENTINELS,
+  brokenSentinelPackages,
   ONNX_BINDING,
   nodeModulesIsHealthy,
   onnxBindingPath,
@@ -187,5 +188,51 @@ describe('onnxBindingState', () => {
     populate(b, [ONNX_BINDING]);
     fs.mkdirSync(path.join(b, 'onnxruntime-node', 'bin', 'napi-v6'), { recursive: true });
     expect(repairPlan(b)).toBe('reinstall-onnx');
+  });
+});
+
+describe('the entry file of a JS sentinel package', () => {
+  let nm: string;
+  const pkgDir = (rel: string) => path.join(nm, path.dirname(rel));
+
+  /** A healthy tree whose sentinel manifests are `{}`. */
+  beforeEach(() => {
+    nm = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'em-entry-')), 'node_modules');
+    for (const rel of DEP_SENTINELS) {
+      const full = path.join(nm, rel);
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, '{}', 'utf-8');
+    }
+  });
+
+  afterEach(() => {
+    safeRmSync(path.dirname(nm));
+  });
+
+  it('is unhealthy, with plan install, when a manifest names a main file that is absent', () => {
+    fs.writeFileSync(path.join(nm, JS_SENTINELS[1]), JSON.stringify({ main: 'dist/cjs/index.js' }), 'utf-8');
+    expect(nodeModulesIsHealthy(nm)).toBe(false);
+    expect(repairPlan(nm)).toBe('install');
+    expect(brokenSentinelPackages(nm)).toEqual([pkgDir(JS_SENTINELS[1])]);
+  });
+
+  it('is healthy when the main file exists, with or without the .js extension', () => {
+    fs.writeFileSync(path.join(nm, JS_SENTINELS[1]), JSON.stringify({ main: 'dist/cjs/index.js' }), 'utf-8');
+    fs.mkdirSync(path.join(pkgDir(JS_SENTINELS[1]), 'dist', 'cjs'), { recursive: true });
+    fs.writeFileSync(path.join(pkgDir(JS_SENTINELS[1]), 'dist', 'cjs', 'index.js'), '', 'utf-8');
+    expect(nodeModulesIsHealthy(nm)).toBe(true);
+    expect(brokenSentinelPackages(nm)).toEqual([]);
+
+    fs.writeFileSync(path.join(nm, JS_SENTINELS[0]), JSON.stringify({ main: 'lib/entry' }), 'utf-8');
+    fs.mkdirSync(path.join(pkgDir(JS_SENTINELS[0]), 'lib'), { recursive: true });
+    fs.writeFileSync(path.join(pkgDir(JS_SENTINELS[0]), 'lib', 'entry.js'), '', 'utf-8');
+    expect(nodeModulesIsHealthy(nm)).toBe(true);
+  });
+
+  it('does not judge a manifest that has no main or cannot be parsed', () => {
+    fs.writeFileSync(path.join(nm, JS_SENTINELS[0]), 'x', 'utf-8');
+    fs.writeFileSync(path.join(nm, JS_SENTINELS[1]), JSON.stringify({ exports: './dist/a.js' }), 'utf-8');
+    expect(nodeModulesIsHealthy(nm)).toBe(true);
+    expect(brokenSentinelPackages(nm)).toEqual([]);
   });
 });
