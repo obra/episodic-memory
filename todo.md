@@ -49,7 +49,7 @@ items move between sections as state changes.
   - [x] S2: type swap, vector table, migration, search
   - [x] S3: dependency and repair removal, CI matrix, floor
   - [x] S4: docs
-- [ ] **A failed dependency install retries at every start.** `cli/ensure-deps.js` runs `npm install` again at each start after a failure. Add a failure marker with a 24-hour wait, like the onnx marker.
+- [x] **A failed dependency install retries at every start.** `cli/ensure-deps.js` runs `npm install` again at each start after a failure. Add a failure marker with a 24-hour wait, like the onnx marker.
 - [ ] **The dependency sentinels check only that a `package.json` exists.** A package without its `dist/` passes. Measure first whether npm's `node_modules/.package-lock.json` can serve as an install-complete marker.
 - [ ] **Drop the three vec0 shadow tables and record `vec_exchanges` as kept.** `DROP TABLE vec_exchanges` fails with `no such module: vec0`. The three shadow tables can go after the copy; `vec_exchanges` itself stays.
 - [ ] **`doctor` creates an empty config directory when none exists.** Reported by the S3 challenger; verify, then make doctor read-only.

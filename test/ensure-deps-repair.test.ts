@@ -230,6 +230,90 @@ describe('ensureDeps repair of the onnxruntime-node binding', () => {
 
 });
 
+
+const INSTALL_MARKER = '.episodic-memory-install-failed';
+
+/** A plugin root whose `onnxruntime-node` package is absent, so that the repair plan is `install`. */
+function rootNeedingInstall(): string {
+  const root = pluginRoot();
+  rmSync(onnxDir(root), { recursive: true, force: true });
+  return root;
+}
+
+const throwing = (fn: () => unknown) => {
+  try {
+    fn();
+  } catch (e) {
+    return e as Error;
+  }
+  return null;
+};
+
+describe('ensureDeps failure marker of the install step', () => {
+  it('writes a marker when npm fails, and the next start runs no npm while the marker is newer than installRetryMs', () => {
+    const root = rootNeedingInstall();
+    const failing = fakeNpm({ fails: true });
+    const first = stderrOf(() => throwing(() => ensureDeps(root, { npm: failing.npm })));
+    expect(first.result).toBeInstanceOf(Error);
+    expect(failing.calls).toHaveLength(1);
+    expect(existsSync(join(root, INSTALL_MARKER))).toBe(true);
+
+    const again = fakeNpm();
+    const second = stderrOf(() => throwing(() => ensureDeps(root, { npm: again.npm })));
+    expect(second.result).toBeInstanceOf(Error);
+    expect(again.calls).toEqual([]);
+    expect(second.lines.some((line) => line.includes(join(root, INSTALL_MARKER)))).toBe(true);
+  });
+
+  it('retries after the marker is older than installRetryMs, and removes the marker when the install works', () => {
+    const root = rootNeedingInstall();
+    stderrOf(() => throwing(() => ensureDeps(root, { npm: fakeNpm({ fails: true }).npm })));
+    const old = (Date.now() - 2 * 60 * 60 * 1000) / 1000;
+    utimesSync(join(root, INSTALL_MARKER), old, old);
+
+    const good = fakeNpm();
+    const retried = stderrOf(() => ensureDeps(root, { npm: good.npm, installRetryMs: 60 * 60 * 1000 }));
+    expect(retried.result).toBe('install');
+    expect(good.calls).toHaveLength(1);
+    expect(existsSync(join(root, INSTALL_MARKER))).toBe(false);
+  });
+
+  it('waits 24 hours by default', () => {
+    const root = rootNeedingInstall();
+    stderrOf(() => throwing(() => ensureDeps(root, { npm: fakeNpm({ fails: true }).npm })));
+    const old = (Date.now() - 23 * 60 * 60 * 1000) / 1000;
+    utimesSync(join(root, INSTALL_MARKER), old, old);
+    const good = fakeNpm();
+    stderrOf(() => throwing(() => ensureDeps(root, { npm: good.npm })));
+    expect(good.calls).toEqual([]);
+    const older = (Date.now() - 25 * 60 * 60 * 1000) / 1000;
+    utimesSync(join(root, INSTALL_MARKER), older, older);
+    stderrOf(() => ensureDeps(root, { npm: good.npm }));
+    expect(good.calls).toHaveLength(1);
+  });
+
+  it('reads the wait from EPISODIC_MEMORY_INSTALL_RETRY_HOURS', () => {
+    const root = rootNeedingInstall();
+    stderrOf(() => throwing(() => ensureDeps(root, { npm: fakeNpm({ fails: true }).npm })));
+    const aged = (Date.now() - 3 * 60 * 60 * 1000) / 1000;
+    utimesSync(join(root, INSTALL_MARKER), aged, aged);
+    const good = fakeNpm();
+    process.env.EPISODIC_MEMORY_INSTALL_RETRY_HOURS = '2';
+    try {
+      stderrOf(() => ensureDeps(root, { npm: good.npm }));
+    } finally {
+      delete process.env.EPISODIC_MEMORY_INSTALL_RETRY_HOURS;
+    }
+    expect(good.calls).toHaveLength(1);
+  });
+
+  it('writes no marker when the install works', () => {
+    const root = rootNeedingInstall();
+    stderrOf(() => ensureDeps(root, { npm: fakeNpm().npm }));
+    expect(existsSync(join(root, INSTALL_MARKER))).toBe(false);
+  });
+});
+
 /**
  * A sleep seam that runs `onFirst` at the first call and throws after 1000 calls. The wait loop is
  * synchronous, so a loop that never ends would block the test runner; the throw ends it with a failure.

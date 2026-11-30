@@ -159,6 +159,7 @@ A `src` export that the barrel does not re-export is internal to the package, ev
 | `EPISODIC_MEMORY_MODEL_OFFLINE` | Set to `1` to turn off every download of the embedding model. |
 | `HF_ENDPOINT` | Selects a mirror of the Hugging Face hub for the model download. |
 | `EPISODIC_MEMORY_SUMMARIZER_GUARD` | Set by the plugin on child agent processes. Do not set it by hand. |
+| `EPISODIC_MEMORY_INSTALL_RETRY_HOURS` | Hours to wait after a failed `npm install` of a missing package before the next attempt (`cli/ensure-deps.js`). A whole number of 1 or more. The default is 24. A fraction or an invalid value gives the default. |
 | `EPISODIC_MEMORY_BACKGROUND_WORKER` | Marks the detached background worker. |
 | `EPISODIC_MEMORY_DIGEST` | Turns on the digest. `_DIGEST_MAX_SESSIONS`, `_DIGEST_MAX_CHARS`, `_DIGEST_DAY_CAP` and `_DIGEST_WEEK_CAP` tune it. |
 | `EPISODIC_MEMORY_TOPICS` | Set to `1` to write the topic documents during sync. `_TOPICS_MAX_SESSIONS`, `_TOPICS_MAX_TRANSCRIPT_CHARS`, `_TOPICS_MAX_DOCS_CHARS`, `_TOPICS_MAX_DOC_CHARS`, `_TOPICS_MAX_DOCS` and `_TOPICS_SINCE` tune it. The MCP server does not read them. |

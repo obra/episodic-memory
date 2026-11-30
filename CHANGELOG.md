@@ -22,6 +22,8 @@
 
 ### Fixed
 
+- `cli/ensure-deps.js` no longer runs a failed `npm install` of a missing package on every start. A failed install (npm fails, or the package is still missing after it) writes `.episodic-memory-install-failed` in the plugin root. Within 24 hours of that file, the next start runs no npm and fails as before, with one stderr line that names the file. Delete the file to retry now, or set `EPISODIC_MEMORY_INSTALL_RETRY_HOURS` (a whole number of hours, default 24). A working install removes it. This is the same rule as the `onnxruntime-node` reinstall marker.
+
 - **learn: the USD cap refuses a call before it is sent.** `CallBudget.spend(estimate)` reserves the most the call can cost (its per-call SDK cap). It refuses the call when the spent USD plus the reservations of the running calls plus the estimate would pass `EPISODIC_MEMORY_LEARN_MAX_USD`. Before, the cap checked only the cost of finished calls, so parallel calls passed it. A call that throws is charged its estimate.
 - **learn: the held-out evaluation has a USD cap.** It ran with no USD cap: on 2026-11-29 an improve run spent $5.41 on training and $28.56 on 204 held-out calls. The evaluation now has its own cap, `EPISODIC_MEMORY_LEARN_HELDOUT_MAX_USD` (default: the training cap). The report prints the held-out spend on its own `held-out budget:` line. The `budget:` line counts the training calls only.
 - The `sync-errors.log` warn line of an Ollama deferral says that the endpoint is unavailable. It said "unreachable" also for an endpoint that answered with HTTP 502, 503 or 504.
