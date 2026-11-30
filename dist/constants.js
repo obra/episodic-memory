@@ -80,9 +80,14 @@ export function topicsEnabled() {
 /**
  * Read a positive integer from an environment variable.
  *
- * A fraction is rounded down. An unset or invalid value, or a value below 1, gives `fallback`.
+ * A fraction is rounded down. With `integerOnly`, a fraction gives `fallback` instead. An unset or invalid value,
+ * or a value below 1, gives `fallback`.
  */
-export function envPositiveInt(name, fallback) {
+export function envPositiveInt(name, fallback, opts = {}) {
     const n = Number(process.env[name]);
-    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : fallback;
+    if (!Number.isFinite(n) || n < 1)
+        return fallback;
+    if (opts.integerOnly && !Number.isInteger(n))
+        return fallback;
+    return Math.floor(n);
 }

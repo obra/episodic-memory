@@ -1,4 +1,5 @@
 import type { Database } from './sqlite.js';
+import { envPositiveInt } from './constants.js';
 import { callDigestModel, digestModelLabel } from './summarizer.js';
 import { deferralDetail } from './deferral.js';
 import { buildCompressPrompt } from './digest-prompts.js';
@@ -33,11 +34,6 @@ export interface CompressResult {
 
 const DEFAULT_DAY_CAP = 5;
 const DEFAULT_WEEK_CAP = 2;
-
-function envInt(name: string, fallback: number): number {
-  const n = Number(process.env[name]);
-  return Number.isInteger(n) && n > 0 ? n : fallback;
-}
 
 /** UTC calendar day, `YYYY-MM-DD`. */
 function dayOf(iso: string): string {
@@ -115,8 +111,8 @@ export async function compressDigest(db: Database, opts: CompressOptions = {}): 
   const result: CompressResult = { created: 0, failed: 0 };
   const model = opts.model ?? callDigestModel;
   const now = (opts.now ?? new Date()).toISOString();
-  const dayCap = opts.dayCap ?? envInt('EPISODIC_MEMORY_DIGEST_DAY_CAP', DEFAULT_DAY_CAP);
-  const weekCap = opts.weekCap ?? envInt('EPISODIC_MEMORY_DIGEST_WEEK_CAP', DEFAULT_WEEK_CAP);
+  const dayCap = opts.dayCap ?? envPositiveInt('EPISODIC_MEMORY_DIGEST_DAY_CAP', DEFAULT_DAY_CAP, { integerOnly: true });
+  const weekCap = opts.weekCap ?? envPositiveInt('EPISODIC_MEMORY_DIGEST_WEEK_CAP', DEFAULT_WEEK_CAP, { integerOnly: true });
   const today = dayOf(now);
   const thisWeek = weekStartOf(now);
 

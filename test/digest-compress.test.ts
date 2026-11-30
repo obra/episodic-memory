@@ -140,3 +140,31 @@ describe('compressDigest', () => {
     expect(r.created).toBe(0);
   });
 });
+
+describe('compressDigest env caps', () => {
+  const KEY = 'EPISODIC_MEMORY_DIGEST_DAY_CAP';
+  beforeEach(() => {
+    db = new Database(':memory:');
+    ensureDigestSchema(db);
+    [1, 2, 3, 4].forEach(n => addSession(n));
+  });
+
+  it('reads the day cap from the environment', async () => {
+    process.env[KEY] = '3';
+    try {
+      expect((await compressDigest(db, { model: merge, now: NOW })).created).toBe(1);
+    } finally {
+      delete process.env[KEY];
+    }
+  });
+
+  it('keeps refusing a fractional day cap: the default of 5 applies', async () => {
+    process.env[KEY] = '3.5';
+    try {
+      // A cap of 3 (floored) would merge four entries. The refusal leaves the default of 5, so nothing merges.
+      expect((await compressDigest(db, { model: merge, now: NOW })).created).toBe(0);
+    } finally {
+      delete process.env[KEY];
+    }
+  });
+});

@@ -62,6 +62,9 @@ export declare function topicsEnabled(): boolean;
 /**
  * Read a positive integer from an environment variable.
  *
- * A fraction is rounded down. An unset or invalid value, or a value below 1, gives `fallback`.
+ * A fraction is rounded down. With `integerOnly`, a fraction gives `fallback` instead. An unset or invalid value,
+ * or a value below 1, gives `fallback`.
  */
-export declare function envPositiveInt(name: string, fallback: number): number;
+export declare function envPositiveInt(name: string, fallback: number, opts?: {
+    integerOnly?: boolean;
+}): number;

@@ -437,7 +437,6 @@ export function scanEnvVars(files: readonly string[]): EnvScan {
 /** The dynamic reads of the helper bodies that form 4 cannot name. Each one is a parameter read. */
 const HELPER_PARAM_READS = [
   'src/constants.ts: env[name]',
-  'src/digest-compress.ts: env[name]',
   // envValue reads PATH, PATHEXT and COMSPEC of the env it is given, without regard to case. They are OS
   // variables of the command lookup, not settings of this plugin, so the registry does not list them.
   'src/win-command.ts: env[key]',
