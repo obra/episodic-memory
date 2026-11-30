@@ -56,6 +56,24 @@ interface ExchangeBuilder {
   toolCalls: ToolCall[];
 }
 
+/**
+ * The id of a finished exchange, and its tool calls stamped with that id.
+ *
+ * Both readers use this function, so an exchange of either harness gets an id by one formula: the MD5 of the archive
+ * path and the line range. `toolCalls` is `undefined` when the exchange made no tool call.
+ */
+function identifyExchange(
+  archivePath: string,
+  builder: Pick<ExchangeBuilder, 'userLine' | 'lastAssistantLine' | 'toolCalls'>
+): { id: string; toolCalls: ToolCall[] | undefined } {
+  const id = crypto
+    .createHash('md5')
+    .update(`${archivePath}:${builder.userLine}-${builder.lastAssistantLine}`)
+    .digest('hex');
+  const toolCalls = builder.toolCalls.map(tc => ({ ...tc, exchangeId: id }));
+  return { id, toolCalls: toolCalls.length > 0 ? toolCalls : undefined };
+}
+
 async function detectConversationHarness(filePath: string): Promise<ConversationHarness> {
   const fileStream = fs.createReadStream(filePath);
   const rl = readline.createInterface({
@@ -126,16 +144,7 @@ async function parseClaudeConversation(
 
   const finalizeExchange = () => {
     if (currentExchange && currentExchange.assistantMessages.length > 0) {
-      const exchangeId = crypto
-        .createHash('md5')
-        .update(`${archivePath}:${currentExchange.userLine}-${currentExchange.lastAssistantLine}`)
-        .digest('hex');
-
-      // Update tool call exchange IDs
-      const toolCalls = currentExchange.toolCalls.map(tc => ({
-        ...tc,
-        exchangeId
-      }));
+      const { id: exchangeId, toolCalls } = identifyExchange(archivePath, currentExchange);
 
       const exchange: ConversationExchange = {
         id: exchangeId,
@@ -159,7 +168,7 @@ async function parseClaudeConversation(
         thinkingLevel: currentExchange.thinkingLevel,
         thinkingDisabled: currentExchange.thinkingDisabled,
         thinkingTriggers: currentExchange.thinkingTriggers,
-        toolCalls: toolCalls.length > 0 ? toolCalls : undefined
+        toolCalls
       };
       exchanges.push(exchange);
     }
@@ -367,15 +376,7 @@ async function parseCodexConversation(
   const finalizeExchange = () => {
     if (currentExchange && currentExchange.assistantMessages.length > 0) {
       applyMetadataToCurrentExchange();
-      const exchangeId = crypto
-        .createHash('md5')
-        .update(`${archivePath}:${currentExchange.userLine}-${currentExchange.lastAssistantLine}`)
-        .digest('hex');
-
-      const toolCalls = currentExchange.toolCalls.map(tc => ({
-        ...tc,
-        exchangeId
-      }));
+      const { id: exchangeId, toolCalls } = identifyExchange(archivePath, currentExchange);
 
       exchanges.push({
         id: exchangeId,
@@ -393,7 +394,7 @@ async function parseCodexConversation(
         agentVersion: currentExchange.agentVersion,
         model: currentExchange.model,
         modelProvider: currentExchange.modelProvider,
-        toolCalls: toolCalls.length > 0 ? toolCalls : undefined
+        toolCalls
       });
     }
     currentExchange = null;

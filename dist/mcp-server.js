@@ -1681,6 +1681,23 @@ function getFileSizeInKB(filePath) {
     return 0;
   }
 }
+function formatToolLine(exchange) {
+  if (!exchange.toolCalls || exchange.toolCalls.length === 0) return "";
+  const toolCounts = /* @__PURE__ */ new Map();
+  exchange.toolCalls.forEach((tc) => {
+    toolCounts.set(tc.toolName, (toolCounts.get(tc.toolName) || 0) + 1);
+  });
+  const toolSummary = Array.from(toolCounts.entries()).map(([name, count]) => `${name}(${count})`).join(", ");
+  return `   Tools: ${toolSummary}
+`;
+}
+function formatArchiveLine(exchange) {
+  const fileSizeKB = getFileSizeInKB(exchange.archivePath);
+  const lineRange = `${exchange.lineStart}-${exchange.lineEnd}`;
+  return `   Lines ${lineRange} in ${exchange.archivePath} (${fileSizeKB}KB, \u2265${exchange.lineEnd} lines)
+
+`;
+}
 async function formatResults(results) {
   if (results.length === 0) {
     return "No results found.";
@@ -1703,21 +1720,8 @@ async function formatResults(results) {
     }
     output2 += `   "${result.snippet}"
 `;
-    if (result.exchange.toolCalls && result.exchange.toolCalls.length > 0) {
-      const toolCounts = /* @__PURE__ */ new Map();
-      result.exchange.toolCalls.forEach((tc) => {
-        toolCounts.set(tc.toolName, (toolCounts.get(tc.toolName) || 0) + 1);
-      });
-      const toolSummary = Array.from(toolCounts.entries()).map(([name, count]) => `${name}(${count})`).join(", ");
-      output2 += `   Tools: ${toolSummary}
-`;
-    }
-    const fileSizeKB = getFileSizeInKB(result.exchange.archivePath);
-    const lineRange = `${result.exchange.lineStart}-${result.exchange.lineEnd}`;
-    const minLines = result.exchange.lineEnd;
-    output2 += `   Lines ${lineRange} in ${result.exchange.archivePath} (${fileSizeKB}KB, \u2265${minLines} lines)
-
-`;
+    output2 += formatToolLine(result.exchange);
+    output2 += formatArchiveLine(result.exchange);
   }
   return output2;
 }
@@ -1785,21 +1789,8 @@ async function formatMultiConceptResults(results, concepts) {
     }
     output2 += `   "${result.snippet}"
 `;
-    if (result.exchange.toolCalls && result.exchange.toolCalls.length > 0) {
-      const toolCounts = /* @__PURE__ */ new Map();
-      result.exchange.toolCalls.forEach((tc) => {
-        toolCounts.set(tc.toolName, (toolCounts.get(tc.toolName) || 0) + 1);
-      });
-      const toolSummary = Array.from(toolCounts.entries()).map(([name, count]) => `${name}(${count})`).join(", ");
-      output2 += `   Tools: ${toolSummary}
-`;
-    }
-    const fileSizeKB = getFileSizeInKB(result.exchange.archivePath);
-    const lineRange = `${result.exchange.lineStart}-${result.exchange.lineEnd}`;
-    const minLines = result.exchange.lineEnd;
-    output2 += `   Lines ${lineRange} in ${result.exchange.archivePath} (${fileSizeKB}KB, \u2265${minLines} lines)
-
-`;
+    output2 += formatToolLine(result.exchange);
+    output2 += formatArchiveLine(result.exchange);
   }
   return output2;
 }

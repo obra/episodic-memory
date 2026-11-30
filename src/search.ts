@@ -448,6 +448,34 @@ function getFileSizeInKB(filePath: string): number {
 }
 
 /**
+ * The tool usage line of a formatted result, or an empty string when the exchange has no tool calls.
+ *
+ * The line counts each tool name, in the order of the first call: `   Tools: Read(2), Edit(1)`.
+ */
+function formatToolLine(exchange: ConversationExchange): string {
+  if (!exchange.toolCalls || exchange.toolCalls.length === 0) return '';
+  const toolCounts = new Map<string, number>();
+  exchange.toolCalls.forEach(tc => {
+    toolCounts.set(tc.toolName, (toolCounts.get(tc.toolName) || 0) + 1);
+  });
+  const toolSummary = Array.from(toolCounts.entries())
+    .map(([name, count]) => `${name}(${count})`)
+    .join(', ');
+  return `   Tools: ${toolSummary}\n`;
+}
+
+/**
+ * The archive line of a formatted result, with the blank line that ends the result.
+ *
+ * The file metadata uses `lineEnd` as a lower bound on the length, which avoids a scan of the whole file.
+ */
+function formatArchiveLine(exchange: ConversationExchange): string {
+  const fileSizeKB = getFileSizeInKB(exchange.archivePath);
+  const lineRange = `${exchange.lineStart}-${exchange.lineEnd}`;
+  return `   Lines ${lineRange} in ${exchange.archivePath} (${fileSizeKB}KB, ≥${exchange.lineEnd} lines)\n\n`;
+}
+
+/**
  * Formats search results as plain text.
  *
  * Returns `No results found.` when the list is empty.
@@ -480,24 +508,9 @@ export async function formatResults(results: Array<SearchResult & { summary?: st
     // Show snippet
     output += `   "${result.snippet}"\n`;
 
-    // Show tool usage if available
-    if (result.exchange.toolCalls && result.exchange.toolCalls.length > 0) {
-      const toolCounts = new Map<string, number>();
-      result.exchange.toolCalls.forEach(tc => {
-        toolCounts.set(tc.toolName, (toolCounts.get(tc.toolName) || 0) + 1);
-      });
-      const toolSummary = Array.from(toolCounts.entries())
-        .map(([name, count]) => `${name}(${count})`)
-        .join(', ');
-      output += `   Tools: ${toolSummary}\n`;
-    }
+    output += formatToolLine(result.exchange);
 
-    // File metadata: use line_end as a lower bound on length (avoids full-file scans)
-    const fileSizeKB = getFileSizeInKB(result.exchange.archivePath);
-    const lineRange = `${result.exchange.lineStart}-${result.exchange.lineEnd}`;
-    const minLines = result.exchange.lineEnd;
-
-    output += `   Lines ${lineRange} in ${result.exchange.archivePath} (${fileSizeKB}KB, ≥${minLines} lines)\n\n`;
+    output += formatArchiveLine(result.exchange);
   }
 
   return output;
@@ -617,23 +630,9 @@ export async function formatMultiConceptResults(
     // Show snippet
     output += `   "${result.snippet}"\n`;
 
-    // Show tool usage if available
-    if (result.exchange.toolCalls && result.exchange.toolCalls.length > 0) {
-      const toolCounts = new Map<string, number>();
-      result.exchange.toolCalls.forEach(tc => {
-        toolCounts.set(tc.toolName, (toolCounts.get(tc.toolName) || 0) + 1);
-      });
-      const toolSummary = Array.from(toolCounts.entries())
-        .map(([name, count]) => `${name}(${count})`)
-        .join(', ');
-      output += `   Tools: ${toolSummary}\n`;
-    }
+    output += formatToolLine(result.exchange);
 
-    const fileSizeKB = getFileSizeInKB(result.exchange.archivePath);
-    const lineRange = `${result.exchange.lineStart}-${result.exchange.lineEnd}`;
-    const minLines = result.exchange.lineEnd;
-
-    output += `   Lines ${lineRange} in ${result.exchange.archivePath} (${fileSizeKB}KB, ≥${minLines} lines)\n\n`;
+    output += formatArchiveLine(result.exchange);
   }
 
   return output;
