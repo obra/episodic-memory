@@ -3771,7 +3771,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 
 // src/version.ts
-var VERSION = "1.15.2";
+var VERSION = "1.16.0";
 
 // src/mcp-server.ts
 init_db();

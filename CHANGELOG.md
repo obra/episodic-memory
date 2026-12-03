@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-03
+
 ### Security
 
 - **Behaviour change: secret redaction is on by default, and the archive copy of a transcript is redacted.** `sync` writes each archive copy with the secret-shaped values removed (`[redacted]`). A line that parses as JSON is redacted value by value, so a secret after a JSON escape is found. A line without a secret keeps its bytes. The source transcript never changes. Set `EPISODIC_MEMORY_REDACT_SECRETS=0` (or `false`, `no`, `off`) to switch redaction off. Archive copies that sync wrote before this change keep their text until the source transcript changes and sync copies it again.
