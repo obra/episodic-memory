@@ -17,6 +17,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { query as sdkQuery, } from '@anthropic-ai/claude-agent-sdk';
 import { getApiEnv } from '../summarizer.js';
+import { getSummarizerCwd } from '../paths.js';
 import { claudeExecutableOption } from '../claude-bin.js';
 import { learnConfig } from './learn-config.js';
 /** Added after the tool results of the second-to-last turn, so the last turn is an answer and not a tool call. */
@@ -62,6 +63,7 @@ export function buildAgentQueryOptions(args) {
         strictMcpConfig: true,
         settingSources: [],
         persistSession: false,
+        cwd: getSummarizerCwd(),
         mcpServers: args.noTools ? {} : { 'episodic-learn': args.server },
         allowedTools: args.noTools ? [] : ['mcp__episodic-learn__*'],
         systemPrompt: args.systemPrompt,

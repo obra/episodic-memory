@@ -10,8 +10,8 @@ describe('MCP read output redaction', () => {
     else process.env.EPISODIC_MEMORY_REDACT_SECRETS = prev;
   });
 
-  it('redacts secrets in formatted read output when opt-in is enabled', () => {
-    process.env.EPISODIC_MEMORY_REDACT_SECRETS = '1';
+  it('redacts secrets in formatted read output by default', () => {
+    delete process.env.EPISODIC_MEMORY_REDACT_SECRETS;
     const jsonl = JSON.stringify({
       uuid: '11111111-1111-1111-1111-111111111111',
       parentUuid: null,
@@ -29,7 +29,7 @@ describe('MCP read output redaction', () => {
   });
 
   it('leaves formatted read output unchanged when redaction is disabled', () => {
-    delete process.env.EPISODIC_MEMORY_REDACT_SECRETS;
+    process.env.EPISODIC_MEMORY_REDACT_SECRETS = '0';
     const token = 'sk-abcdefghijklmnopqrstuvwxyz012345';
     const jsonl = JSON.stringify({
       uuid: '22222222-2222-2222-2222-222222222222',

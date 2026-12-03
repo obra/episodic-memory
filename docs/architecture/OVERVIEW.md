@@ -78,9 +78,9 @@ Regenerate: `repo-tools map . --out=<dir>` · Check: `repo-tools check . --docs=
 
 | Claim | Value | Source |
 |---|---|---|
-| totalSourceFiles | 336 | repo-tools map |
-| totalLinesOfCode | 71661 | repo-tools map |
-| totalExports | 798 | repo-tools map |
+| totalSourceFiles | 337 | repo-tools map |
+| totalLinesOfCode | 71908 | repo-tools map |
+| totalExports | 800 | repo-tools map |
 | totalModules | 4 | repo-tools map |
 | entryRoots | 6 | repo-tools map |
 | orphanedFiles | 15 | repo-tools map |

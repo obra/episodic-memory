@@ -44,19 +44,35 @@ function sendLines(
 
     let stdout = '';
     let stderr = '';
+    // Close stdin only after the last request has its response. A server may exit when stdin
+    // ends, so closing at once races a lazy tool import on a slow runner.
+    const lastId = Math.max(
+      ...lines.map((l) => (JSON.parse(l) as { id?: number }).id ?? -1)
+    );
+    let stdinEnded = false;
+    const endStdin = () => {
+      if (!stdinEnded) {
+        stdinEnded = true;
+        child.stdin.end();
+      }
+    };
+    const fallback = setTimeout(endStdin, 20000);
     child.stdout.on('data', (chunk: Buffer) => {
       stdout += chunk.toString('utf-8');
+      if (new RegExp(`"id"\\s*:\\s*${lastId}\\b`).test(stdout)) endStdin();
     });
     child.stderr.on('data', (chunk: Buffer) => {
       stderr += chunk.toString('utf-8');
     });
     child.on('error', reject);
-    child.on('close', (exitCode) => resolve({ stdout, stderr, exitCode }));
+    child.on('close', (exitCode) => {
+      clearTimeout(fallback);
+      resolve({ stdout, stderr, exitCode });
+    });
 
     for (const line of lines) {
       child.stdin.write(line + '\n');
     }
-    child.stdin.end();
   });
 }
 

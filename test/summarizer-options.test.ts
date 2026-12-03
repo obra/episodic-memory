@@ -349,3 +349,39 @@ describe('shouldSkipReentrantSync', () => {
     expect(shouldSkipReentrantSync()).toBe(false);
   });
 });
+
+describe('summarizer working directory', () => {
+  it('runs the SDK subprocess in its own folder under the data dir, never in the invoking cwd', async () => {
+    const fsm = await import('fs');
+    const { join, resolve } = await import('path');
+    const { tmpdir } = await import('os');
+    const prev = process.env.EPISODIC_MEMORY_CONFIG_DIR;
+    const dir = fsm.mkdtempSync(join(tmpdir(), 'em-sumcwd-'));
+    process.env.EPISODIC_MEMORY_CONFIG_DIR = dir;
+    try {
+      const opts = buildSummarizerQueryOptions({ model: 'haiku' });
+      expect(typeof opts.cwd).toBe('string');
+      expect(resolve(opts.cwd as string)).not.toBe(resolve(process.cwd()));
+      expect(resolve(opts.cwd as string).startsWith(resolve(dir))).toBe(true);
+      expect(fsm.existsSync(opts.cwd as string)).toBe(true);
+    } finally {
+      if (prev === undefined) delete process.env.EPISODIC_MEMORY_CONFIG_DIR;
+      else process.env.EPISODIC_MEMORY_CONFIG_DIR = prev;
+    }
+  });
+
+  it('honours EPISODIC_MEMORY_SUMMARIZER_CWD', async () => {
+    const fsm = await import('fs');
+    const { join } = await import('path');
+    const { tmpdir } = await import('os');
+    const prev = process.env.EPISODIC_MEMORY_SUMMARIZER_CWD;
+    const dir = fsm.mkdtempSync(join(tmpdir(), 'em-sumcwd2-'));
+    process.env.EPISODIC_MEMORY_SUMMARIZER_CWD = dir;
+    try {
+      expect(buildSummarizerQueryOptions({ model: 'haiku' }).cwd).toBe(dir);
+    } finally {
+      if (prev === undefined) delete process.env.EPISODIC_MEMORY_SUMMARIZER_CWD;
+      else process.env.EPISODIC_MEMORY_SUMMARIZER_CWD = prev;
+    }
+  });
+});

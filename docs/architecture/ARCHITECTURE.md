@@ -117,7 +117,7 @@ Regenerate: `repo-tools map . --out=<dir>` · Check: `repo-tools check . --docs=
 
 | Claim | Value | Source |
 |---|---|---|
-| totalSourceFiles | 336 | repo-tools map |
+| totalSourceFiles | 337 | repo-tools map |
 | totalModules | 4 | repo-tools map |
 | runtimeCircularDeps | 0 | repo-tools map |
 

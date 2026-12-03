@@ -215,3 +215,14 @@ export function getExcludedProjects() {
     // Default: no exclusions
     return [];
 }
+/**
+ * Working directory of the summarizer subprocess. Creates the directory.
+ *
+ * A background indexer must not run in the folder of the invoking session: the Agent SDK subprocess
+ * can create files there, such as an agent worktree. The default is `summarizer-cwd` under the data directory.
+ * EPISODIC_MEMORY_SUMMARIZER_CWD overrides the default.
+ */
+export function getSummarizerCwd() {
+    const override = process.env.EPISODIC_MEMORY_SUMMARIZER_CWD?.trim();
+    return ensureDir(override || path.join(superpowersDirPath(), 'summarizer-cwd'));
+}

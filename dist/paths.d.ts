@@ -92,3 +92,11 @@ export declare function getExcludeConfigPath(): string;
  * Configurable via env var or config file.
  */
 export declare function getExcludedProjects(): string[];
+/**
+ * Working directory of the summarizer subprocess. Creates the directory.
+ *
+ * A background indexer must not run in the folder of the invoking session: the Agent SDK subprocess
+ * can create files there, such as an agent worktree. The default is `summarizer-cwd` under the data directory.
+ * EPISODIC_MEMORY_SUMMARIZER_CWD overrides the default.
+ */
+export declare function getSummarizerCwd(): string;

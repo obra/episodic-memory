@@ -1,27 +1,26 @@
 /**
- * Opt-in secret redaction for indexed / returned conversation text.
+ * Secret redaction for ingested and returned conversation text.
  *
- * Enable with EPISODIC_MEMORY_REDACT_SECRETS=1 (or "true" / "yes").
- * Default off — most single-user installs don't need it, and redaction is
- * lossy for search recall on the redacted tokens themselves.
+ * Redaction is ON by default. Set EPISODIC_MEMORY_REDACT_SECRETS to 0, false, no or off to switch it off.
+ * Redaction is lossy for search recall on the redacted tokens themselves.
  *
  * Applied:
- * - at insert time (before embedding + DB write) when enabled
- * - at search-return time when enabled (covers rows indexed before opt-in)
+ * - when sync writes the archive copy of a transcript (see redactJsonl)
+ * - at insert time (before embedding + DB write)
+ * - at search-return time (covers rows indexed before redaction was on)
  */
-const TRUTHY = new Set(['1', 'true', 'yes', 'on']);
+const FALSY = new Set(['0', 'false', 'no', 'off']);
 /**
  * Return true when secret redaction is enabled.
  *
- * Read the `EPISODIC_MEMORY_REDACT_SECRETS` variable on each call. Set the variable to `1`, `true`,
- * `yes` or `on` to enable redaction. Case and surrounding spaces do not matter. Any other value, or
- * no value, leaves redaction disabled.
+ * Read the `EPISODIC_MEMORY_REDACT_SECRETS` variable on each call. Redaction is on unless the variable is
+ * `0`, `false`, `no` or `off`. Case and surrounding spaces do not matter.
  */
 export function isSecretRedactionEnabled() {
     const raw = process.env.EPISODIC_MEMORY_REDACT_SECRETS;
     if (!raw)
-        return false;
-    return TRUTHY.has(raw.trim().toLowerCase());
+        return true;
+    return !FALSY.has(raw.trim().toLowerCase());
 }
 /**
  * Token-shaped patterns commonly pasted into coding-agent chats.
@@ -73,9 +72,50 @@ export function redactSecrets(text) {
     }
     return out;
 }
-/** Redact only when the env opt-in is set; otherwise return text unchanged. */
+/** Redact unless the setting switches redaction off; then return the text unchanged. */
 export function maybeRedactSecrets(text) {
     if (!isSecretRedactionEnabled())
         return text;
     return redactSecrets(text);
+}
+/** Redact every string value of a parsed JSON value. Keys and non-string values stay as they are. */
+function redactValue(value) {
+    if (typeof value === 'string')
+        return redactSecrets(value);
+    if (Array.isArray(value))
+        return value.map(redactValue);
+    if (value && typeof value === 'object') {
+        const out = {};
+        for (const [k, v] of Object.entries(value))
+            out[k] = redactValue(v);
+        return out;
+    }
+    return value;
+}
+/**
+ * Redact the secrets in the text of a JSONL transcript.
+ *
+ * A line that parses as JSON is redacted value by value, because a word boundary does not match after a JSON
+ * escape such as a backslash-n. A line that holds no secret stays byte for byte as it was. A line that does not
+ * parse is redacted as plain text. The line count and the line ends (LF or CRLF) stay the same.
+ */
+export function redactJsonl(text) {
+    return text
+        .split('\n')
+        .map((raw) => {
+        const cr = raw.endsWith('\r') ? '\r' : '';
+        const line = cr ? raw.slice(0, -1) : raw;
+        if (!line)
+            return raw;
+        try {
+            const parsed = JSON.parse(line);
+            const rewritten = JSON.stringify(redactValue(parsed));
+            // A secret-free line keeps its bytes, so a transcript without secrets copies unchanged.
+            return (rewritten === JSON.stringify(parsed) ? line : rewritten) + cr;
+        }
+        catch {
+            return redactSecrets(line) + cr;
+        }
+    })
+        .join('\n');
 }

@@ -16,6 +16,7 @@ import { summarizerBackend, callOllama, GpuReservedError, ollamaModelName, ollam
 import { ClaudeBinError, claudeExecutableOption } from './claude-bin.js';
 import { ClaudeAuthError, deferralDetail, isClaudeAuthFailure } from './deferral.js';
 import { redactSecrets } from './redact.js';
+import { getSummarizerCwd } from './paths.js';
 import { apiTokenWarning, isApiKeySource, withoutCredentials } from './credential-env.js';
 
 let apiTokenWarned = false;
@@ -194,6 +195,8 @@ export function buildSummarizerQueryOptions(args: {
     max_tokens: 4096,
     env: getApiEnv(),
     persistSession: false,
+    // Run in the data directory, never in the folder of the invoking session (the SDK can create a worktree there).
+    cwd: getSummarizerCwd(),
     // Run the summarizer subprocess in isolation. Without `settingSources: []`, the
     // SDK loads the user's filesystem settings. Those settings start the configured
     // MCP servers and run SessionStart hooks inside the summary subprocess.

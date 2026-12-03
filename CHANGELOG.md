@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Security
+
+- **Behaviour change: secret redaction is on by default, and the archive copy of a transcript is redacted.** `sync` writes each archive copy with the secret-shaped values removed (`[redacted]`). A line that parses as JSON is redacted value by value, so a secret after a JSON escape is found. A line without a secret keeps its bytes. The source transcript never changes. Set `EPISODIC_MEMORY_REDACT_SECRETS=0` (or `false`, `no`, `off`) to switch redaction off. Archive copies that sync wrote before this change keep their text until the source transcript changes and sync copies it again.
+
+### Fixed
+
+- **The summarizer subprocess no longer runs in the folder of the invoking session.** The Agent SDK subprocess of the summary and learn calls started in the current directory and created an agent worktree inside the repository where the user stood. The subprocess now starts in `summarizer-cwd` under the data directory. `EPISODIC_MEMORY_SUMMARIZER_CWD` overrides the folder.
+
 ### Added
 
 - **A run that uses `EPISODIC_MEMORY_API_TOKEN` says so.** The token stays the only explicit opt-in. `getApiEnv` writes one line per process to stderr: `episodic-memory: WARN: EPISODIC_MEMORY_API_TOKEN is set, so this run bills the Anthropic API key`. The sync report prints the same warn line, and sync-errors.log records it. The line names the variable and never its value. A run that skips the summaries reports nothing.

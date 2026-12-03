@@ -462,16 +462,16 @@ describe('env: summary byte ceiling and the Ollama prompt cap', () => {
 });
 
 describe('env: redaction of the indexed text', () => {
-  it('EPISODIC_MEMORY_REDACT_SECRETS=1 stores a token-shaped string as [redacted]; unset, the index keeps it as written', async () => {
+  it('redaction is on by default and stores a token-shaped string as [redacted]; EPISODIC_MEMORY_REDACT_SECRETS=0 keeps it as written', async () => {
     // Built at run time: a token-shaped literal in a test file trips the repository privacy scan.
     const token = `${['gh', 'p'].join('')}_${'A1'.repeat(18)}`;
     const redacted = makeSandbox();
     const plain = makeSandbox();
     try {
       for (const sb of [redacted, plain]) seedTranscript(sb, 'e2e-env-redact', longMessageLines(token, 200));
-      const on = await cli(redacted, ['sync'], { EPISODIC_MEMORY_SKIP_SUMMARIES: '1', EPISODIC_MEMORY_REDACT_SECRETS: '1' });
+      const on = await cli(redacted, ['sync'], { EPISODIC_MEMORY_SKIP_SUMMARIES: '1' });
       expect(on.code, on.stderr).toBe(0);
-      const off = await cli(plain, ['sync'], { EPISODIC_MEMORY_SKIP_SUMMARIES: '1' });
+      const off = await cli(plain, ['sync'], { EPISODIC_MEMORY_SKIP_SUMMARIES: '1', EPISODIC_MEMORY_REDACT_SECRETS: '0' });
       expect(off.code, off.stderr).toBe(0);
       const stored = (sb: Sandbox): string[] => {
         const db = openIndexDb(sb);

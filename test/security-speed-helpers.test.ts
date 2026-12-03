@@ -25,8 +25,10 @@ describe('secret redaction', () => {
     expect(out).toContain('[redacted]');
   });
 
-  it('is opt-in via env', () => {
+  it('is on by default and off for an explicit off value', () => {
     delete process.env.EPISODIC_MEMORY_REDACT_SECRETS;
+    expect(isSecretRedactionEnabled()).toBe(true);
+    process.env.EPISODIC_MEMORY_REDACT_SECRETS = '0';
     expect(isSecretRedactionEnabled()).toBe(false);
     expect(maybeRedactSecrets('sk-abcdefghijklmnopqrstuvwxyz012345')).toContain('sk-');
 

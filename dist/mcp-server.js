@@ -619,8 +619,8 @@ var init_constants = __esm({
 // src/redact.ts
 function isSecretRedactionEnabled() {
   const raw = process.env.EPISODIC_MEMORY_REDACT_SECRETS;
-  if (!raw) return false;
-  return TRUTHY.has(raw.trim().toLowerCase());
+  if (!raw) return true;
+  return !FALSY.has(raw.trim().toLowerCase());
 }
 function redactSecrets(text) {
   if (!text) return text;
@@ -635,11 +635,11 @@ function maybeRedactSecrets(text) {
   if (!isSecretRedactionEnabled()) return text;
   return redactSecrets(text);
 }
-var TRUTHY, SECRET_PATTERNS, REDACTED;
+var FALSY, SECRET_PATTERNS, REDACTED;
 var init_redact = __esm({
   "src/redact.ts"() {
     "use strict";
-    TRUTHY = /* @__PURE__ */ new Set(["1", "true", "yes", "on"]);
+    FALSY = /* @__PURE__ */ new Set(["0", "false", "no", "off"]);
     SECRET_PATTERNS = [
       // GitHub tokens (classic + fine-grained + OAuth/user/server-to-server)
       { name: "github", re: /\bgh[pousr]_[A-Za-z0-9_]{20,}\b/g },
@@ -1436,7 +1436,7 @@ function includeSearchSummaries() {
   const raw = process.env.EPISODIC_MEMORY_INCLUDE_SUMMARY;
   if (raw === void 0) return true;
   const normalized = raw.trim().toLowerCase();
-  if (FALSY.has(normalized)) return false;
+  if (FALSY2.has(normalized)) return false;
   return true;
 }
 function summariesVisible(options) {
@@ -1794,7 +1794,7 @@ async function formatMultiConceptResults(results, concepts) {
   }
   return output2;
 }
-var FALSY, EXCHANGE_SELECT_COLUMNS;
+var FALSY2, EXCHANGE_SELECT_COLUMNS;
 var init_search = __esm({
   "src/search.ts"() {
     "use strict";
@@ -1803,7 +1803,7 @@ var init_search = __esm({
     init_redact();
     init_archive_path();
     init_fts_query();
-    FALSY = /* @__PURE__ */ new Set(["0", "false", "no", "off"]);
+    FALSY2 = /* @__PURE__ */ new Set(["0", "false", "no", "off"]);
     EXCHANGE_SELECT_COLUMNS = `
         e.id,
         e.project,
@@ -3781,11 +3781,11 @@ init_archive_path();
 init_redact();
 
 // src/learn/learn-config.ts
-var TRUTHY2 = /* @__PURE__ */ new Set(["1", "true", "yes", "on"]);
+var TRUTHY = /* @__PURE__ */ new Set(["1", "true", "yes", "on"]);
 function learnEnabled() {
   const value = process.env.EPISODIC_MEMORY_LEARN;
   if (!value) return false;
-  return TRUTHY2.has(value.trim().toLowerCase());
+  return TRUTHY.has(value.trim().toLowerCase());
 }
 var LEARN_OFF_MESSAGE = "Learning is off. Learned skills appear here once EPISODIC_MEMORY_LEARN=1 is set and the episodic-memory learn CLI has written some.";
 

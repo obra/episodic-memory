@@ -22,6 +22,7 @@ import {
   type SDKMessage,
 } from '@anthropic-ai/claude-agent-sdk';
 import { getApiEnv } from '../summarizer.js';
+import { getSummarizerCwd } from '../paths.js';
 import { claudeExecutableOption } from '../claude-bin.js';
 import { learnConfig, type LearnBackend } from './learn-config.js';
 
@@ -116,6 +117,7 @@ export function buildAgentQueryOptions(
     strictMcpConfig: true,
     settingSources: [],
     persistSession: false,
+    cwd: getSummarizerCwd(),
     mcpServers: args.noTools ? {} : { 'episodic-learn': args.server },
     allowedTools: args.noTools ? [] : ['mcp__episodic-learn__*'],
     systemPrompt: args.systemPrompt,
