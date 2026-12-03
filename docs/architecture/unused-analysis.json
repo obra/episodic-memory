@@ -7,9 +7,9 @@
     "`unreferencedAnywhereNotes`'s dynamic-import check (`_dynamic_import_referrers`) only sees `import(...)` calls with a LITERAL string specifier. A dynamic import built from a variable or template literal (e.g. `import(`./cmds/${name}.js`)`, a command-dispatcher pattern) is invisible to it -- 'found none' in a note means no LITERAL match was found, NOT that nothing imports the file."
   ],
   "summary": {
-    "unusedExportCount": 118,
+    "unusedExportCount": 115,
     "unreferencedAnywhereCount": 4,
-    "referencedInModuleCount": 114,
+    "referencedInModuleCount": 111,
     "unclassifiedExportCount": 0,
     "noImporterFileCount": 14
   },
@@ -71,6 +71,9 @@
     "src/gpu-reservation.ts": [
       "GpuReservation"
     ],
+    "src/learn/agent-backend.ts": [
+      "ollamaBaseUrl"
+    ],
     "src/learn/agent-runner.ts": [
       "AgentRunOptions",
       "AgentRunResult",
@@ -113,12 +116,6 @@
     "src/learn/learn-config.ts": [
       "LearnApproveMode"
     ],
-    "src/learn/learn-handlers.ts": [
-      "HIDDEN_EXPAND_MESSAGE",
-      "LearnDigestArgs",
-      "LearnReadArgs",
-      "LearnSearchArgs"
-    ],
     "src/learn/learn-lock.ts": [
       "LEARN_LOCK_NAME",
       "LEARN_LOCK_STALE_MS",
@@ -159,17 +156,15 @@
       "ReportModel",
       "SplitReport"
     ],
-    "src/learn/sdk-tools.ts": [
-      "LearnToolServerOptions",
-      "PROPOSAL_RECEIVED_MESSAGE",
-      "SERVER_NAME"
-    ],
     "src/learn/semaphore.ts": [
       "Semaphore"
     ],
     "src/learn/solver.ts": [
       "SolveManyOptions",
-      "promptInputsForSnapshot"
+      "citesReadPath",
+      "finalAnswerPrompt",
+      "promptInputsForSnapshot",
+      "readPathsOf"
     ],
     "src/learn/tasks.ts": [
       "GenerateTasksOptions",

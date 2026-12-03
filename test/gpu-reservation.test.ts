@@ -68,9 +68,14 @@ describe('readGpuReservation', () => {
     ['a JSON array', '[]'],
     ['a JSON number', '7'],
     ['a JSON string', '"x"'],
-  ])('counts a file with %s as free, because it names nobody', (_label, body) => {
+    ['a null holder', '{"holder":null}'],
+    ['a blank holder', '{"holder":"  "}'],
+    ['no holder and a future expected_end', '{"why":"x","expected_end":"2099-01-01T00:00:00Z"}'],
+    ['an empty file', ''],
+    ['a whitespace file', '  \n\t\n'],
+  ])('counts a file with %s as reserved, because only a missing file is free', (_label, body) => {
     writeFileSync(file, body);
-    expect(readGpuReservation()).toBeNull();
+    expect(readGpuReservation()).toMatchObject({ holder: 'unknown' });
   });
 
   it('counts a file that is not valid JSON as reserved', () => {

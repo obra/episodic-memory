@@ -1,25 +1,25 @@
 {
-  "totalFiles": 331,
+  "totalFiles": 337,
   "byDisposition": {
-    "reachable": 53,
+    "reachable": 54,
     "build-entry": 4,
-    "test-only": 45,
+    "test-only": 46,
     "orphan": 15,
-    "test": 207,
+    "test": 211,
     "tool": 5,
     "config": 2,
     "bench": 0,
     "example": 0
   },
   "byArea": {
-    "src": 117,
+    "src": 119,
     "tools": 5,
-    "tests": 207,
+    "tests": 211,
     "config": 2
   },
   "byPackage": {
-    "(root)": 222,
-    "episodic-memory": 109
+    "(root)": 226,
+    "episodic-memory": 111
   },
   "files": [
     {
@@ -34,7 +34,7 @@
       "package": "(root)",
       "area": "src",
       "disposition": "test-only",
-      "loc": 380
+      "loc": 432
     },
     {
       "file": "cli/episodic-memory.js",
@@ -174,7 +174,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 93
+      "loc": 96
     },
     {
       "file": "src/content-text.ts",
@@ -182,6 +182,13 @@
       "area": "src",
       "disposition": "reachable",
       "loc": 33
+    },
+    {
+      "file": "src/credential-env.ts",
+      "package": "episodic-memory",
+      "area": "src",
+      "disposition": "reachable",
+      "loc": 40
     },
     {
       "file": "src/db.ts",
@@ -195,14 +202,14 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 66
+      "loc": 67
     },
     {
       "file": "src/deps-health.ts",
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 109
+      "loc": 149
     },
     {
       "file": "src/derived-text.ts",
@@ -216,7 +223,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 137
+      "loc": 133
     },
     {
       "file": "src/digest-db.ts",
@@ -373,18 +380,25 @@
       "loc": 102
     },
     {
+      "file": "src/learn/agent-backend.ts",
+      "package": "episodic-memory",
+      "area": "src",
+      "disposition": "test-only",
+      "loc": 129
+    },
+    {
       "file": "src/learn/agent-runner.ts",
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 568
+      "loc": 656
     },
     {
       "file": "src/learn/bootstrap.ts",
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 851
+      "loc": 857
     },
     {
       "file": "src/learn/cited-ids.ts",
@@ -398,7 +412,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 889
+      "loc": 906
     },
     {
       "file": "src/learn/entry-order.ts",
@@ -419,7 +433,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 318
+      "loc": 340
     },
     {
       "file": "src/learn/knowledge-db.ts",
@@ -447,21 +461,21 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 497
+      "loc": 504
     },
     {
       "file": "src/learn/learn-config.ts",
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 134
+      "loc": 170
     },
     {
       "file": "src/learn/learn-handlers.ts",
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 225
+      "loc": 285
     },
     {
       "file": "src/learn/learn-inject.ts",
@@ -496,7 +510,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 1328
+      "loc": 1329
     },
     {
       "file": "src/learn/learning-db.ts",
@@ -538,14 +552,14 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 288
+      "loc": 317
     },
     {
       "file": "src/learn/sdk-tools.ts",
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 248
+      "loc": 282
     },
     {
       "file": "src/learn/semaphore.ts",
@@ -566,7 +580,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 336
+      "loc": 440
     },
     {
       "file": "src/learn/tasks.ts",
@@ -580,7 +594,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 227
+      "loc": 229
     },
     {
       "file": "src/learn/usage.ts",
@@ -664,7 +678,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 255
+      "loc": 273
     },
     {
       "file": "src/orphan-reaper.ts",
@@ -678,14 +692,14 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 553
+      "loc": 554
     },
     {
       "file": "src/paths.ts",
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 232
+      "loc": 244
     },
     {
       "file": "src/priority.ts",
@@ -706,7 +720,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 84
+      "loc": 121
     },
     {
       "file": "src/reentrancy.ts",
@@ -727,7 +741,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 640
+      "loc": 639
     },
     {
       "file": "src/show-cli.ts",
@@ -769,7 +783,7 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "reachable",
-      "loc": 906
+      "loc": 940
     },
     {
       "file": "src/summary-sentinel.ts",
@@ -783,21 +797,21 @@
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 51
+      "loc": 65
     },
     {
       "file": "src/sync-cli.ts",
       "package": "episodic-memory",
       "area": "src",
       "disposition": "orphan",
-      "loc": 295
+      "loc": 300
     },
     {
       "file": "src/sync.ts",
       "package": "episodic-memory",
       "area": "src",
       "disposition": "test-only",
-      "loc": 590
+      "loc": 659
     },
     {
       "file": "src/topic-db.ts",
@@ -1035,7 +1049,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 27
+      "loc": 62
     },
     {
       "file": "test/content-text.test.ts",
@@ -1091,7 +1105,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 191
+      "loc": 238
     },
     {
       "file": "test/derived-text.test.ts",
@@ -1105,7 +1119,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 142
+      "loc": 170
     },
     {
       "file": "test/digest-db.test.ts",
@@ -1189,7 +1203,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 145
+      "loc": 153
     },
     {
       "file": "test/e2e/cli-flags.test.ts",
@@ -1203,7 +1217,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 525
+      "loc": 527
     },
     {
       "file": "test/e2e/env-flags.test.ts",
@@ -1217,7 +1231,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 426
+      "loc": 433
     },
     {
       "file": "test/e2e/fake-proc-lister.mjs",
@@ -1343,7 +1357,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 327
+      "loc": 430
     },
     {
       "file": "test/exchange-vectors.test.ts",
@@ -1378,7 +1392,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 155
+      "loc": 160
     },
     {
       "file": "test/helpers/forbid-modules.mjs",
@@ -1430,6 +1444,13 @@
       "loc": 84
     },
     {
+      "file": "test/ingest-redaction.test.ts",
+      "package": "(root)",
+      "area": "tests",
+      "disposition": "test",
+      "loc": 114
+    },
+    {
       "file": "test/integration.test.ts",
       "package": "(root)",
       "area": "tests",
@@ -1437,18 +1458,25 @@
       "loc": 253
     },
     {
+      "file": "test/learn/agent-backend.test.ts",
+      "package": "(root)",
+      "area": "tests",
+      "disposition": "test",
+      "loc": 255
+    },
+    {
       "file": "test/learn/agent-runner.test.ts",
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 521
+      "loc": 688
     },
     {
       "file": "test/learn/bootstrap.test.ts",
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 925
+      "loc": 927
     },
     {
       "file": "test/learn/cited-ids.test.ts",
@@ -1476,7 +1504,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 237
+      "loc": 249
     },
     {
       "file": "test/learn/knowledge-db.test.ts",
@@ -1518,21 +1546,21 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 701
+      "loc": 721
     },
     {
       "file": "test/learn/learn-config.test.ts",
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 157
+      "loc": 185
     },
     {
       "file": "test/learn/learn-handlers.test.ts",
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 258
+      "loc": 324
     },
     {
       "file": "test/learn/learn-inject.test.ts",
@@ -1574,7 +1602,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 718
+      "loc": 746
     },
     {
       "file": "test/learn/learning-db.test.ts",
@@ -1665,14 +1693,14 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 295
+      "loc": 299
     },
     {
       "file": "test/learn/sdk-tools.test.ts",
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 182
+      "loc": 209
     },
     {
       "file": "test/learn/semaphore.test.ts",
@@ -1693,7 +1721,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 543
+      "loc": 800
     },
     {
       "file": "test/learn/tasks.test.ts",
@@ -1749,7 +1777,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 329
+      "loc": 345
     },
     {
       "file": "test/mcp-read-redaction.test.ts",
@@ -1798,7 +1826,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 75
+      "loc": 94
     },
     {
       "file": "test/ollama-plain-reply.test.ts",
@@ -1827,6 +1855,13 @@
       "area": "tests",
       "disposition": "test",
       "loc": 136
+    },
+    {
+      "file": "test/parser-exchange-id.test.ts",
+      "package": "(root)",
+      "area": "tests",
+      "disposition": "test",
+      "loc": 55
     },
     {
       "file": "test/parser-tool-result.test.ts",
@@ -1927,6 +1962,13 @@
       "loc": 124
     },
     {
+      "file": "test/search-format-shared-lines.test.ts",
+      "package": "(root)",
+      "area": "tests",
+      "disposition": "test",
+      "loc": 57
+    },
+    {
       "file": "test/search-interleave.test.ts",
       "package": "(root)",
       "area": "tests",
@@ -1959,7 +2001,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 69
+      "loc": 71
     },
     {
       "file": "test/setup-env.ts",
@@ -2008,14 +2050,14 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 44
+      "loc": 100
     },
     {
       "file": "test/summarizer-claude-path.test.ts",
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 158
+      "loc": 187
     },
     {
       "file": "test/summarizer-gpu-reservation.test.ts",
@@ -2036,7 +2078,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 351
+      "loc": 387
     },
     {
       "file": "test/summarizer-prompt-budget.test.ts",
@@ -2064,7 +2106,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 57
+      "loc": 84
     },
     {
       "file": "test/sync-cli-args.test.ts",
@@ -2099,7 +2141,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 165
+      "loc": 236
     },
     {
       "file": "test/sync-embeddings-unavailable.test.ts",
@@ -2211,7 +2253,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 30
+      "loc": 32
     },
     {
       "file": "test/test-indexer.ts",

@@ -7,12 +7,12 @@
 ## Summary
 
 - **Files with no in-repo importer**: 14
-- **Dormant files**: 60
+- **Dormant files**: 61
   - **Orphaned (reachable from nothing)**: 15
-  - **Test-only (only a test reaches them)**: 45
-- **Potentially unused exports**: 118
+  - **Test-only (only a test reaches them)**: 46
+- **Potentially unused exports**: 115
   - **Unreferenced anywhere**: 4
-  - **Referenced in their own module**: 114
+  - **Referenced in their own module**: 111
   - **Not classified**: 0
 
 ## Caveats
@@ -58,6 +58,7 @@ Source files that only a test reaches. They ship nothing, but a test uses them.
 - `src/digest-prompts.ts`
 - `src/doctor-learn.ts`
 - `src/doctor.ts`
+- `src/learn/agent-backend.ts`
 - `src/learn/agent-runner.ts`
 - `src/learn/bootstrap.ts`
 - `src/learn/cited-ids.ts`
@@ -140,6 +141,7 @@ No other file imports these names, but their own module uses them.
 - `src/doctor-learn.ts`: `LearnEntryCounts`, `LearnLatestRunSummary`
 - `src/doctor.ts`: `CodexDoctorInputs`, `DoctorInputs`, `DoctorReport`, `ModelDoctorSection`, `StructuredDoctorReport`
 - `src/gpu-reservation.ts`: `GpuReservation`
+- `src/learn/agent-backend.ts`: `ollamaBaseUrl`
 - `src/learn/agent-runner.ts`: `AgentRunOptions`, `AgentRunResult`, `BuildAgentQueryOptionsArgs`, `DISALLOWED_TOOLS`, `ProcessLister`, `addressFromResultText`, `isAgentSpawnTree`, `looksKilled`
 - `src/learn/cited-ids.ts`: `DropReason`, `IdCitedLines`
 - `src/learn/entry-order.ts`: `ProjectKindSlug`, `ProjectSlug`
@@ -148,16 +150,14 @@ No other file imports these names, but their own module uses them.
 - `src/learn/knowledge-gate.ts`: `GateAccepted`, `GateDeps`, `GateResult`
 - `src/learn/leaf-learner.ts`: `LeafLearnerOptions`, `LeafResult`, `NAVIGATION_SLUG`, `PROCEDURE_MATCH_THRESHOLD`
 - `src/learn/learn-config.ts`: `LearnApproveMode`
-- `src/learn/learn-handlers.ts`: `HIDDEN_EXPAND_MESSAGE`, `LearnDigestArgs`, `LearnReadArgs`, `LearnSearchArgs`
 - `src/learn/learn-lock.ts`: `LEARN_LOCK_NAME`, `LEARN_LOCK_STALE_MS`, `LEARN_PIDS_NAME`
 - `src/learn/learned-text-screen.ts`: `ScreenKind`, `ScreenOptions`, `ScreenResult`
 - `src/learn/learner.ts`: `FAILURE_CATEGORIES`, `LearnOptions`, `LearnResult`, `LearnSubset`, `MergeRecord`, `REFLECTION_SLUG_PREFIX`, `parseAssignment`, `splitFailures`
 - `src/learn/pii-redactor.ts`: `PII_PATTERNS`
 - `src/learn/prompts.ts`: `BootstrapStats`, `DiagnosePromptInput`, `DiagnosisFailure`, `EditBriefInput`, `MergeEntriesPromptInput`, `ReflectEvidence`, `ReflectPromptInput`, `SOLVER_ANSWER_FORMAT`, `SplitFailure`, `SplitPromptInput`
 - `src/learn/report.ts`: `ReportMerge`, `ReportModel`, `SplitReport`
-- `src/learn/sdk-tools.ts`: `LearnToolServerOptions`, `PROPOSAL_RECEIVED_MESSAGE`, `SERVER_NAME`
 - `src/learn/semaphore.ts`: `Semaphore`
-- `src/learn/solver.ts`: `SolveManyOptions`, `promptInputsForSnapshot`
+- `src/learn/solver.ts`: `SolveManyOptions`, `citesReadPath`, `finalAnswerPrompt`, `promptInputsForSnapshot`, `readPathsOf`
 - `src/learn/tasks.ts`: `GenerateTasksOptions`, `GenerateTasksResult`, `MIN_ASSISTANT_CHARS`, `MIN_USER_CHARS`, `SelectSourceOptions`, `paraphrasePrompt`, `parseParaphrase`, `promptLeaksAnswerKey`
 - `src/learn/types.ts`: `SLUG_RE`
 - `src/learn/validate.ts`: `ValidateOptions`, `ValidationResult`

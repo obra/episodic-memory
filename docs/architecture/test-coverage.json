@@ -1,19 +1,19 @@
 {
   "metadata": {
-    "totalSourceFiles": 117,
-    "totalTestFiles": 196,
-    "testedCount": 95,
-    "untestedCount": 22,
-    "coveragePercent": "81.2",
+    "totalSourceFiles": 119,
+    "totalTestFiles": 200,
+    "testedCount": 96,
+    "untestedCount": 23,
+    "coveragePercent": "80.7",
     "effectiveCoverage": {
       "policyLoaded": false,
-      "activeFiles": 117,
-      "testedActive": 95,
-      "activeUntested": 22,
+      "activeFiles": 119,
+      "testedActive": 96,
+      "activeUntested": 23,
       "excludedTotal": 0,
-      "percent": "81.2",
+      "percent": "80.7",
       "breakdown": {
-        "active_untested": 22
+        "active_untested": 23
       }
     }
   },
@@ -26,6 +26,7 @@
     "cli/search-conversations.js",
     "cli/sync-hook.js",
     "src/backfill-cli.ts",
+    "src/credential-env.ts",
     "src/doctor-cli.ts",
     "src/fts-query.ts",
     "src/index-cli.ts",
@@ -74,6 +75,7 @@
     "src/fs-retry.ts",
     "src/gpu-reservation.ts",
     "src/indexer.ts",
+    "src/learn/agent-backend.ts",
     "src/learn/agent-runner.ts",
     "src/learn/bootstrap.ts",
     "src/learn/cited-ids.ts",
@@ -194,6 +196,7 @@
     "src/content-text.ts": [
       "test/content-text.test.ts"
     ],
+    "src/credential-env.ts": [],
     "src/db.ts": [
       "test/codex-transcripts.test.ts",
       "test/cross-harness-recall.test.ts",
@@ -232,7 +235,9 @@
     "src/deferral.ts": [
       "test/claude-auth-deferral.test.ts",
       "test/claude-bin-deferral.test.ts",
-      "test/ollama-unavailable.test.ts"
+      "test/ollama-backend.test.ts",
+      "test/ollama-unavailable.test.ts",
+      "test/summarizer-claude-path.test.ts"
     ],
     "src/deps-health.ts": [
       "test/deps-health.test.ts",
@@ -348,7 +353,11 @@
       "test/search-metadata-filters.test.ts",
       "test/vanished-transcript.test.ts"
     ],
+    "src/learn/agent-backend.ts": [
+      "test/learn/agent-backend.test.ts"
+    ],
     "src/learn/agent-runner.ts": [
+      "test/learn/agent-backend.test.ts",
       "test/learn/agent-runner.test.ts"
     ],
     "src/learn/bootstrap.ts": [
@@ -426,6 +435,7 @@
     ],
     "src/learn/learn-config.ts": [
       "test/e2e/env-learn-topics.test.ts",
+      "test/learn/agent-backend.test.ts",
       "test/learn/knowledge-gate.test.ts",
       "test/learn/learn-config.test.ts",
       "test/learn/learn-handlers.test.ts"
@@ -503,6 +513,7 @@
       "test/learn/report.test.ts"
     ],
     "src/learn/sdk-tools.ts": [
+      "test/learn/agent-backend.test.ts",
       "test/learn/agent-runner.test.ts",
       "test/learn/bootstrap.test.ts",
       "test/learn/sdk-tools.test.ts"
@@ -619,6 +630,7 @@
       "test/codex-transcripts.test.ts",
       "test/index-honours-marker.test.ts",
       "test/integration.test.ts",
+      "test/parser-exchange-id.test.ts",
       "test/parser-tool-result.test.ts",
       "test/parser.test.ts"
     ],
@@ -628,9 +640,11 @@
       "test/learn/knowledge-db.test.ts",
       "test/learn/knowledge-store.test.ts",
       "test/learn/learn-cli.test.ts",
+      "test/learn/learn-handlers.test.ts",
       "test/learn/learn-lock.test.ts",
       "test/learn/learning-store.test.ts",
       "test/learn/skills-tool.test.ts",
+      "test/learn/solver.test.ts",
       "test/paths-no-create.test.ts",
       "test/paths.test.ts",
       "test/vanished-transcript.test.ts"
@@ -643,6 +657,7 @@
       "test/prune.test.ts"
     ],
     "src/redact.ts": [
+      "test/ingest-redaction.test.ts",
       "test/mcp-read-redaction.test.ts",
       "test/redact-patterns.test.ts",
       "test/security-speed-helpers.test.ts"
@@ -665,6 +680,7 @@
       "test/integration.test.ts",
       "test/multi-concept.test.ts",
       "test/search-embeddings-unavailable.test.ts",
+      "test/search-format-shared-lines.test.ts",
       "test/search-interleave.test.ts",
       "test/search-metadata-filters.test.ts",
       "test/search-text-row-similarity.test.ts",
@@ -772,6 +788,7 @@
       "test/claude-bin-deferral.test.ts",
       "test/dangling-project-link.test.ts",
       "test/exclude-nested.test.ts",
+      "test/ingest-redaction.test.ts",
       "test/ollama-unavailable.test.ts",
       "test/sync-copy-retry.test.ts",
       "test/sync-embeddings-unavailable.test.ts",
@@ -826,6 +843,7 @@
       "test/oversized-message-guard.test.ts",
       "test/prune.test.ts",
       "test/search-embeddings-unavailable.test.ts",
+      "test/search-format-shared-lines.test.ts",
       "test/search-text-row-similarity.test.ts",
       "test/search-with-summary.test.ts",
       "test/summarizer-all-chunks-fail.test.ts",
@@ -1141,12 +1159,22 @@
       "src/embeddings.ts",
       "src/indexer.ts"
     ],
+    "test/ingest-redaction.test.ts": [
+      "src/redact.ts",
+      "src/sync.ts"
+    ],
     "test/integration.test.ts": [
       "src/db.ts",
       "src/embeddings.ts",
       "src/search.ts",
       "src/parser.ts",
       "src/sqlite.ts"
+    ],
+    "test/learn/agent-backend.test.ts": [
+      "src/learn/agent-backend.ts",
+      "src/learn/agent-runner.ts",
+      "src/learn/learn-config.ts",
+      "src/learn/sdk-tools.ts"
     ],
     "test/learn/agent-runner.test.ts": [
       "src/claude-bin.ts",
@@ -1238,6 +1266,7 @@
       "src/digest-db.ts",
       "src/learn/learn-handlers.ts",
       "src/learn/learn-config.ts",
+      "src/paths.ts",
       "src/digest-inject.ts",
       "src/mcp-tools.ts"
     ],
@@ -1375,7 +1404,8 @@
       "src/learn/knowledge-db.ts",
       "src/learn/learning-store.ts",
       "src/learn/learning-db.ts",
-      "src/learn/types.ts"
+      "src/learn/types.ts",
+      "src/paths.ts"
     ],
     "test/learn/tasks.test.ts": [
       "src/sqlite.ts",
@@ -1430,7 +1460,8 @@
       "src/node-floor.ts"
     ],
     "test/ollama-backend.test.ts": [
-      "src/ollama-backend.ts"
+      "src/ollama-backend.ts",
+      "src/deferral.ts"
     ],
     "test/ollama-plain-reply.test.ts": [
       "src/ollama-backend.ts",
@@ -1450,6 +1481,9 @@
       "src/db.ts",
       "src/constants.ts",
       "src/types.ts"
+    ],
+    "test/parser-exchange-id.test.ts": [
+      "src/parser.ts"
     ],
     "test/parser-tool-result.test.ts": [
       "src/parser.ts"
@@ -1496,6 +1530,10 @@
       "src/db.ts",
       "src/search.ts",
       "src/mcp-tools.ts"
+    ],
+    "test/search-format-shared-lines.test.ts": [
+      "src/search.ts",
+      "src/types.ts"
     ],
     "test/search-interleave.test.ts": [
       "src/search.ts"
@@ -1544,7 +1582,8 @@
     ],
     "test/summarizer-claude-path.test.ts": [
       "src/types.ts",
-      "src/summarizer.ts"
+      "src/summarizer.ts",
+      "src/deferral.ts"
     ],
     "test/summarizer-gpu-reservation.test.ts": [
       "src/summarizer.ts",
@@ -1743,6 +1782,10 @@
     },
     {
       "file": "src/backfill-cli.ts",
+      "category": null
+    },
+    {
+      "file": "src/credential-env.ts",
       "category": null
     },
     {

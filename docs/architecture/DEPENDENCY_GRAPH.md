@@ -31,9 +31,9 @@ This document provides a comprehensive dependency graph of all files, components
 The codebase is organized into the following modules:
 
 - **cli**: 8 files
-- **root**: 76 files
+- **root**: 77 files
 - **entry**: 1 file
-- **learn**: 32 files
+- **learn**: 33 files
 
 ---
 
@@ -297,6 +297,14 @@ The codebase is organized into the following modules:
 
 ---
 
+### `src/credential-env.ts` - The API-key guard of every Claude Agent SDK subprocess: the summarizer, the digest and the learn agent.
+
+**Exports:**
+- Functions: `withoutCredentials`, `isApiKeySource`, `apiTokenWarning`
+- Constants: `STRIPPED_CREDENTIAL_ENV`
+
+---
+
 ### `src/db.ts` - The options for `openDatabase`.
 
 **Node.js Built-in Dependencies:**
@@ -338,7 +346,7 @@ The codebase is organized into the following modules:
 | File | Imports | Type |
 |------|---------|------|
 | `./claude-bin.js` | `ClaudeBinError` | Import |
-| `./ollama-backend.js` | `GpuReservedError, OllamaUnavailableError` | Import |
+| `./ollama-backend.js` | `GpuReservedError, OllamaModelMissingError, OllamaUnavailableError` | Import |
 
 **Exports:**
 - Classes: `ClaudeAuthError`
@@ -351,11 +359,11 @@ The codebase is organized into the following modules:
 **Node.js Built-in Dependencies:**
 | Module | Import |
 |--------|--------|
-| `fs` | `existsSync, readdirSync` |
+| `fs` | `existsSync, readdirSync, readFileSync, statSync` |
 | `path` | `dirname, join` |
 
 **Exports:**
-- Functions: `onnxBindingPath`, `onnxBindingState`, `nodeModulesIsHealthy`, `repairPlan`
+- Functions: `onnxBindingPath`, `onnxBindingState`, `brokenSentinelPackages`, `nodeModulesIsHealthy`, `repairPlan`
 - Constants: `JS_SENTINELS`, `ONNX_BINDING`, `DEP_SENTINELS`
 
 ---
@@ -382,6 +390,7 @@ The codebase is organized into the following modules:
 | File | Imports | Type |
 |------|---------|------|
 | `./sqlite.js` | `Database` | Import (type-only) |
+| `./constants.js` | `envPositiveInt` | Import |
 | `./summarizer.js` | `callDigestModel, digestModelLabel` | Import |
 | `./deferral.js` | `deferralDetail` | Import |
 | `./digest-prompts.js` | `buildCompressPrompt` | Import |
@@ -954,7 +963,7 @@ The codebase is organized into the following modules:
 | `./constants.js` | `envPositiveInt, OLLAMA_MAX_PROMPT_CHARS_DEFAULT` | Import |
 
 **Exports:**
-- Classes: `GpuReservedError`, `OllamaUnavailableError`
+- Classes: `OllamaModelMissingError`, `GpuReservedError`, `OllamaUnavailableError`
 - Interfaces: `OllamaCallOptions`
 - Functions: `ollamaOutageHost`, `ollamaModelName`, `summarizerBackend`, `stripThinking`, `ollamaMaxPromptChars`, `callOllama`
 - Constants: `OLLAMA_UNAVAILABLE_PREFIX`
@@ -969,7 +978,7 @@ The codebase is organized into the following modules:
 
 ---
 
-### `src/parser.ts` - Parse a conversation transcript into exchanges.
+### `src/parser.ts` - The id of a finished exchange, and its tool calls stamped with that id.
 
 **Node.js Built-in Dependencies:**
 | Module | Import |
@@ -1006,7 +1015,7 @@ The codebase is organized into the following modules:
   tryChmod, getClaudeDir, getCodexDir, getConversationSourceDirs, findJsonlFiles, statIfExists,
   getSuperpowersDir, superpowersDirPath, getArchiveDir, archiveDirPath, getIndexDir, indexDirPath,
   getDbPath, getLearnedDir, getKnowledgeDbPath, getLearningDbPath, getExcludeConfigPath,
-  getExcludedProjects
+  getExcludedProjects, getSummarizerCwd
   ```
 
 
@@ -1039,10 +1048,10 @@ The codebase is organized into the following modules:
 
 ---
 
-### `src/redact.ts` - Opt-in secret redaction for indexed / returned conversation text.
+### `src/redact.ts` - Secret redaction for ingested and returned conversation text.
 
 **Exports:**
-- Functions: `isSecretRedactionEnabled`, `redactSecrets`, `maybeRedactSecrets`
+- Functions: `isSecretRedactionEnabled`, `redactSecrets`, `maybeRedactSecrets`, `redactJsonl`
 
 ---
 
@@ -1194,16 +1203,18 @@ The codebase is organized into the following modules:
 | `./claude-bin.js` | `ClaudeBinError, claudeExecutableOption` | Import |
 | `./deferral.js` | `ClaudeAuthError, deferralDetail, isClaudeAuthFailure` | Import |
 | `./redact.js` | `redactSecrets` | Import |
+| `./paths.js` | `getSummarizerCwd` | Import |
+| `./credential-env.js` | `apiTokenWarning, isApiKeySource, withoutCredentials` | Import |
 
 **Exports:**
 - Interfaces: `CodexSummarizerCommand`, `CallClaudeOptions`
 - Functions:
 
   ```text
-  getApiEnv, formatConversationText, extractSummary, buildSummarizerQueryOptions,
-  buildCodexSummaryPrompt, buildCodexSummarizerCommand, callDigestModel, digestModelLabel,
-  promptBudgetChars, resolveLearnModels, callLearnModel, runCodexCommand, getCodexModel,
-  summarizeConversation
+  resetApiTokenWarningForTest, getApiEnv, formatConversationText, extractSummary,
+  buildSummarizerQueryOptions, buildCodexSummaryPrompt, buildCodexSummarizerCommand, callDigestModel,
+  digestModelLabel, promptBudgetChars, resolveLearnModels, callLearnModel, runCodexCommand,
+  getCodexModel, summarizeConversation
   ```
 
 
@@ -1223,9 +1234,14 @@ The codebase is organized into the following modules:
 
 ### `src/sync-banner.ts` - The counts that `syncHeadline` reads from one finished sync run.
 
+**Internal Dependencies:**
+| File | Imports | Type |
+|------|---------|------|
+| `./credential-env.js` | `apiTokenWarning` | Import |
+
 **Exports:**
 - Interfaces: `SyncHeadlineTotals`
-- Functions: `syncHeadline`, `outageWarningLine`
+- Functions: `syncHeadline`, `outageWarningLine`, `apiTokenReportLines`
 
 ---
 
@@ -1243,7 +1259,7 @@ The codebase is organized into the following modules:
 | `./paths.js` | `getArchiveDir, getConversationSourceDirs, getIndexDir` | Import |
 | `./reentrancy.js` | `shouldSkipReentrantSync` | Import |
 | `./constants.js` | `envPositiveInt` | Import |
-| `./sync-banner.js` | `outageWarningLine, syncHeadline` | Import |
+| `./sync-banner.js` | `apiTokenReportLines, outageWarningLine, syncHeadline` | Import |
 | `./lockfile.js` | `acquireRefreshedLock, releaseLock` | Import |
 | `./priority.js` | `BACKGROUND_WORKER_ENV, lowerPriorityIfBackgroundWorker` | Import |
 | `./logging.js` | `formatLogLine, getSyncErrorsLogPath, getSyncLogPath, getSyncLockPath, rotateSyncLogIfNeeded` | Import |
@@ -1278,6 +1294,7 @@ The codebase is organized into the following modules:
 | `./ollama-backend.js` | `summarizerBackend` | Import |
 | `./deferral.js` | `deferralDetail` | Import |
 | `./fs-retry.js` | `renameWithRetry, isSharingViolation` | Import |
+| `./redact.js` | `isSecretRedactionEnabled, redactJsonl` | Import |
 | `./db.js` | `*` | Import |
 | `./derived-text.js` | `*` | Import |
 | `./embeddings.js` | `*` | Import |
@@ -1522,6 +1539,29 @@ The codebase is organized into the following modules:
 
 ## Learn Dependencies
 
+### `src/learn/agent-backend.ts` - The model backend of the learn agent calls, and the billing guard.
+
+**Internal Dependencies:**
+| File | Imports | Type |
+|------|---------|------|
+| `../api-endpoint.js` | `validateApiBaseUrl` | Import |
+| `../gpu-reservation.js` | `gpuReservationBlock` | Import |
+| `../credential-env.js` | `isApiKeySource, STRIPPED_CREDENTIAL_ENV, withoutCredentials` | Import |
+| `./learn-config.js` | `learnConfig, LearnBackend` | Import |
+
+**Exports:**
+- Classes: `LearnStop`
+- Functions:
+
+  ```text
+  ollamaBaseUrl, learnAgentEnv, learnAgentModel, assertGpuFree, callEstimateUsd, recordRefusal,
+  assertNotRefused, announceBackend, resetAnnounceForTest
+  ```
+
+- Constants: `OLLAMA_PLACEHOLDER_TOKEN`
+
+---
+
 ### `src/learn/agent-runner.ts` - The agent runner: one isolated Claude Agent SDK subprocess.
 
 **External Dependencies:**
@@ -1539,8 +1579,10 @@ The codebase is organized into the following modules:
 | File | Imports | Type |
 |------|---------|------|
 | `../summarizer.js` | `getApiEnv` | Import |
+| `../paths.js` | `getSummarizerCwd` | Import |
 | `../claude-bin.js` | `claudeExecutableOption` | Import |
-| `./learn-config.js` | `learnConfig` | Import |
+| `./learn-config.js` | `learnConfig, LearnBackend` | Import |
+| `./agent-backend.js` | `announceBackend, assertGpuFree, assertNotRefused, recordRefusal, isApiKeySource, learnAgentEnv, learnAgentModel, LearnStop` | Import |
 | `./types.js` | `AttemptOutcome, Cost, TraceStep` | Import (type-only) |
 | `./sdk-tools.js` | `servedToolNames` | Import |
 
@@ -1548,7 +1590,7 @@ The codebase is organized into the following modules:
 - Interfaces: `PidRegistry`, `BuildAgentQueryOptionsArgs`, `ProcSnapshot`, `AgentRunOptions`, `AgentRunResult`
 - Types: `ProcessLister`
 - Functions: `buildAgentQueryOptions`, `isAgentSpawnTree`, `listAgentProcesses`, `addressFromResultText`, `looksKilled`, `runAgent`
-- Constants: `DISALLOWED_TOOLS`
+- Constants: `READ_TURNS_HINT`, `DISALLOWED_TOOLS`
 
 ---
 
@@ -1565,6 +1607,7 @@ The codebase is organized into the following modules:
 | `./cited-ids.js` | `IdCitationResolver, ResolvedExchange` | Import (type-only) |
 | `./semaphore.js` | `createSemaphore, globalAgentSemaphore` | Import |
 | `./solver.js` | `BudgetExhausted, CallBudget, callCostUsd, solveMany` | Import |
+| `./agent-backend.js` | `callEstimateUsd, LearnStop` | Import |
 | `./sdk-tools.js` | `buildLearnToolServer` | Import |
 | `./agent-runner.js` | `runAgent, PidRegistry` | Import |
 | `./prompts.js` | `BOOTSTRAP_SKILL_SLUGS, bootstrapperBrief, bootstrapperSystemPrompt, mergeInstructionPrompt, reflectPrompt` | Import |
@@ -1681,7 +1724,7 @@ The codebase is organized into the following modules:
 
 **Exports:**
 - Interfaces: `AnswerLocation`, `ParsedAnswer`, `Grade`
-- Functions: `parseSolverAnswer`, `samePath`, `gradeLocate`, `gradeWhen`, `gradeMulti`, `parseJudgeScore`, `gradeRecall`
+- Functions: `parseSolverAnswer`, `samePath`, `namesSameFile`, `gradeLocate`, `gradeWhen`, `gradeMulti`, `parseJudgeScore`, `gradeRecall`
 
 ---
 
@@ -1773,6 +1816,7 @@ The codebase is organized into the following modules:
 | `./semaphore.js` | `globalAgentSemaphore` | Import |
 | `./agent-runner.js` | `runAgent` | Import |
 | `./solver.js` | `BudgetExhausted, CallBudget, callCostUsd, solveMany, solveTask, PidRegistry` | Import |
+| `./agent-backend.js` | `callEstimateUsd, LearnStop` | Import |
 | `./grade.js` | `parseSolverAnswer, samePath` | Import |
 | `./validate.js` | `validateCandidate` | Import |
 | `./types.js` | `AttemptRow, KnowledgeEntry, LearnDbs, ProposedEntry, TraceStep` | Import (type-only) |
@@ -1788,7 +1832,7 @@ The codebase is organized into the following modules:
 
 **Exports:**
 - Interfaces: `LearnConfig`
-- Types: `LearnApproveMode`
+- Types: `LearnApproveMode`, `LearnBackend`
 - Functions: `learnEnabled`, `learnConfig`
 - Constants: `LEARN_OFF_MESSAGE`
 
@@ -1796,15 +1840,22 @@ The codebase is organized into the following modules:
 
 ### `src/learn/learn-handlers.ts` - The read-only handlers behind the solver's in-process `episodic-learn` server.
 
+**Node.js Built-in Dependencies:**
+| Module | Import |
+|--------|--------|
+| `path` | `default` |
+
 **Internal Dependencies:**
 | File | Imports | Type |
 |------|---------|------|
 | `../db.js` | `initDatabase` | Import |
+| `../paths.js` | `getArchiveDir` | Import |
 | `../mcp-auth.js` | `getRequiredMcpToken` | Import |
 | `../mcp-tools.js` | `handleToolCall` | Import |
 | `../digest-inject.js` | `buildDigestText, digestMaxChars` | Import |
 | `../digest-db.js` | `searchDigest` | Import |
 | `./skills-tool.js` | `skillsToolText, SkillsToolParams` | Import |
+| `./learn-config.js` | `learnConfig` | Import |
 | `../search.js` | `*` | Import |
 
 **Exports:**
@@ -2033,11 +2084,12 @@ The codebase is organized into the following modules:
 |------|---------|------|
 | `./learn-handlers.js` | `learnDigest, learnRead, learnSearch, learnSkills, LearnDigestContext, LearnContext` | Import |
 | `./types.js` | `ProposedEntry` | Import (type-only) |
+| `./learn-config.js` | `learnConfig` | Import |
 
 **Exports:**
-- Interfaces: `LearnToolServerOptions`
-- Functions: `servedToolNames`, `buildLearnToolServer`
-- Constants: `SERVER_NAME`, `SERVED_TOOL_NAMES`, `PROPOSE_TOOL_NAME`, `PROPOSAL_RECEIVED_MESSAGE`
+- Interfaces: `LearnToolServerOptions`, `SearchGate`
+- Functions: `servedToolNames`, `boundToolText`, `buildLearnToolServer`
+- Constants: `SERVER_NAME`, `SERVED_TOOL_NAMES`, `PROPOSE_TOOL_NAME`, `PROPOSAL_RECEIVED_MESSAGE`, `SEARCH_BUDGET_SPENT_MESSAGE`
 
 ---
 
@@ -2091,20 +2143,22 @@ The codebase is organized into the following modules:
 **Internal Dependencies:**
 | File | Imports | Type |
 |------|---------|------|
-| `./grade.js` | `gradeLocate, gradeMulti, gradeRecall, gradeWhen, parseSolverAnswer` | Import |
+| `./grade.js` | `gradeLocate, gradeMulti, gradeRecall, gradeWhen, namesSameFile, parseSolverAnswer` | Import |
 | `./knowledge-db.js` | `getEntry, getSnapshot` | Import |
 | `./learning-db.js` | `insertAttempt, LearningTask` | Import |
 | `./semaphore.js` | `globalAgentSemaphore` | Import |
+| `./learn-config.js` | `learnConfig` | Import |
 | `./types.js` | `AttemptOutcome, AttemptRow, Cost, KnowledgeEntry, LearnDbs, TraceStep` | Import (type-only) |
 | `./sdk-tools.js` | `buildLearnToolServer` | Import |
 | `./agent-runner.js` | `runAgent, PidRegistry` | Import |
+| `./agent-backend.js` | `callEstimateUsd, LearnStop` | Import |
 | `./prompts.js` | `solverSystemPrompt` | Import |
 | `../summarizer.js` | `*` | Import |
 
 **Exports:**
 - Classes: `BudgetExhausted`, `CallBudget`
 - Interfaces: `SolveOptions`, `SolveManyOptions`
-- Functions: `callCostUsd`, `promptInputsForSnapshot`, `solveTask`, `solveMany`
+- Functions: `callCostUsd`, `promptInputsForSnapshot`, `finalAnswerPrompt`, `readPathsOf`, `citesReadPath`, `solveTask`, `solveMany`
 
 ---
 
@@ -2199,34 +2253,35 @@ The codebase is organized into the following modules:
 | File | Imports From | Exports To |
 |------|--------------|------------|
 | `src/sqlite` | 1 file | 29 files |
+| `src/paths` | 0 files | 27 files |
+| `src/summarizer` | 12 files | 13 files |
 | `src/learn/types` | 2 files | 22 files |
-| `src/paths` | 0 files | 24 files |
 | `src/db` | 8 files | 15 files |
-| `src/summarizer` | 10 files | 13 files |
 | `src/learn/cli-main` | 21 files | 1 file |
-| `src/learn/bootstrap` | 15 files | 3 files |
+| `src/learn/bootstrap` | 16 files | 3 files |
+| `src/redact` | 0 files | 17 files |
+| `src/learn/leaf-learner` | 15 files | 1 file |
 | `src/learn/learner` | 15 files | 1 file |
-| `src/redact` | 0 files | 16 files |
+| `src/learn/solver` | 11 files | 5 files |
 | `src/sync-cli` | 16 files | 0 files |
-| `src/learn/leaf-learner` | 14 files | 1 file |
-| `src/sync` | 13 files | 2 files |
-| `src/learn/solver` | 9 files | 5 files |
+| `src/sync` | 14 files | 2 files |
+| `src/learn/learn-config` | 0 files | 15 files |
 | `src/topic-job` | 13 files | 1 file |
 | `src/digest-job` | 11 files | 2 files |
 | `src/indexer` | 10 files | 2 files |
+| `src/learn/agent-runner` | 7 files | 5 files |
 | `src/learn/learning-db` | 3 files | 9 files |
 | `src/mcp-tools` | 10 files | 2 files |
 | `src/types` | 0 files | 12 files |
+| `src/constants` | 0 files | 11 files |
 | `src/doctor` | 10 files | 1 file |
 | `src/learn/knowledge-db` | 4 files | 7 files |
-| `src/learn/learn-config` | 0 files | 11 files |
 | `src/ollama-backend` | 3 files | 8 files |
 | `src/search` | 7 files | 4 files |
-| `src/constants` | 0 files | 10 files |
 | `src/digest-db` | 2 files | 8 files |
 | `src/embeddings` | 3 files | 7 files |
-| `src/learn/agent-runner` | 5 files | 5 files |
 | `src/learn/knowledge-store` | 4 files | 6 files |
+| `src/learn/learn-handlers` | 9 files | 1 file |
 | `src/learn/learned-block` | 6 files | 4 files |
 | `src/learn/skills-tool` | 8 files | 2 files |
 | `src/learn/tasks` | 8 files | 2 files |
@@ -2234,10 +2289,9 @@ The codebase is organized into the following modules:
 | `src/index` | 9 files | 0 files |
 | `src/verify` | 8 files | 1 file |
 | `src/derived-text` | 4 files | 4 files |
+| `src/digest-compress` | 7 files | 1 file |
+| `src/learn/agent-backend` | 4 files | 4 files |
 | `src/learn/export` | 7 files | 1 file |
-| `src/learn/knowledge-gate` | 5 files | 3 files |
-| `src/learn/learn-handlers` | 7 files | 1 file |
-| `src/deferral` | 2 files | 5 files |
 
 ---
 
@@ -2285,7 +2339,7 @@ graph TD
         N15[codex-support]
         N16[constants]
         N17[content-text]
-        N18[...66 more]
+        N18[...67 more]
     end
 
     subgraph Entry
@@ -2293,17 +2347,17 @@ graph TD
     end
 
     subgraph Learn
-        N20[agent-runner]
-        N21[bootstrap]
-        N22[cited-ids]
-        N23[cli-main]
-        N24[entry-order]
-        N25[export]
-        N26[grade]
-        N27[knowledge-db]
-        N28[knowledge-gate]
-        N29[knowledge-store]
-        N30[...22 more]
+        N20[agent-backend]
+        N21[agent-runner]
+        N22[bootstrap]
+        N23[cited-ids]
+        N24[cli-main]
+        N25[entry-order]
+        N26[export]
+        N27[grade]
+        N28[knowledge-db]
+        N29[knowledge-gate]
+        N30[...23 more]
     end
 
     N2 --> N3
@@ -2313,21 +2367,22 @@ graph TD
     N7 --> N1
     N10 --> N13
     N10 --> N11
-    N20 --> N12
-    N21 --> N27
-    N21 --> N28
-    N21 --> N22
+    N20 --> N8
+    N21 --> N12
     N21 --> N20
-    N23 --> N12
-    N23 --> N27
-    N23 --> N25
-    N23 --> N24
-    N23 --> N29
-    N23 --> N21
-    N25 --> N24
-    N27 --> N29
-    N27 --> N24
-    N28 --> N22
+    N22 --> N28
+    N22 --> N29
+    N22 --> N23
+    N22 --> N20
+    N22 --> N21
+    N24 --> N12
+    N24 --> N28
+    N24 --> N26
+    N24 --> N25
+    N24 --> N22
+    N26 --> N25
+    N28 --> N25
+    N29 --> N23
 ```
 
 ---
@@ -2337,17 +2392,17 @@ graph TD
 
 | Category | Count |
 |----------|-------|
-| Total Source Files | 331 |
+| Total Source Files | 337 |
 | Subsystems | 4 |
-| Total Lines of Code | 69472 |
-| Total Exports | 767 |
+| Total Lines of Code | 71913 |
+| Total Exports | 800 |
 | Total Re-exports | 9 |
-| Total Classes | 13 |
-| Total Interfaces | 165 |
-| Total Functions | 437 |
-| Total Type Guards | 14 |
+| Total Classes | 15 |
+| Total Interfaces | 166 |
+| Total Functions | 460 |
+| Total Type Guards | 15 |
 | Total Enums | 0 |
-| Type-only Imports | 117 |
+| Type-only Imports | 118 |
 | Runtime Cyclic Components | 0 |
 | Type-only Cyclic Components | 1 |
 | Files in Runtime Cycles | 0 |

@@ -9,12 +9,12 @@
  * The rules match the other readers of the same file (the llm-wiki pipeline, the rlm skill, the
  * ollama-mcp tools):
  * - A missing file is FREE. The fleet releases the GPU by renaming the file.
- * - A file that parses but names no holder is FREE. It is stale or half written.
+ * - A file that parses but names no usable holder is RESERVED by `unknown`. Only a missing file is FREE.
  * - A file that cannot be read, or is not valid JSON, is RESERVED. A false "reserved" skips one
  *   sync. A false "free" ruins the benchmark of another agent.
  * - The text `null` is not valid JSON for this purpose: it parses, and a reader that only looks for
  *   a holder would call it free. The other readers treat it as RESERVED, so this reader does too.
- *   A number, a string or an array also parses, has no holder, and stays FREE in every reader.
+ *   A number, a string or an array also parses and has no holder, so it is RESERVED too.
  * - An `expected_end` in the past is information, not an expiry. Only the holder releases.
  *
  * `FLEET_GPU_RESERVATION` overrides the path, so tests never read the real file.

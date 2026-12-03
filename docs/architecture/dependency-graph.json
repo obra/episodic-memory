@@ -3,9 +3,9 @@
     "name": "episodic-memory",
     "schemaVersion": "2.0.0",
     "language": "typescript",
-    "totalFiles": 331,
+    "totalFiles": 337,
     "totalModules": 4,
-    "totalExports": 767
+    "totalExports": 800
   },
   "modules": {
     "src": {
@@ -366,6 +366,17 @@
           "safeParseJson"
         ]
       },
+      "src/credential-env.ts": {
+        "externalDependencies": [],
+        "nodeDependencies": [],
+        "internalDependencies": [],
+        "exports": [
+          "STRIPPED_CREDENTIAL_ENV",
+          "withoutCredentials",
+          "isApiKeySource",
+          "apiTokenWarning"
+        ]
+      },
       "src/db.ts": {
         "externalDependencies": [],
         "nodeDependencies": [
@@ -472,6 +483,7 @@
             "file": "src/ollama-backend.ts",
             "imports": [
               "GpuReservedError",
+              "OllamaModelMissingError",
               "OllamaUnavailableError"
             ],
             "typeOnly": false
@@ -496,6 +508,7 @@
           "ONNX_BINDING",
           "DEP_SENTINELS",
           "onnxBindingState",
+          "brokenSentinelPackages",
           "nodeModulesIsHealthy",
           "repairPlan"
         ]
@@ -549,6 +562,13 @@
               "Database"
             ],
             "typeOnly": true
+          },
+          {
+            "file": "src/constants.ts",
+            "imports": [
+              "envPositiveInt"
+            ],
+            "typeOnly": false
           },
           {
             "file": "src/summarizer.ts",
@@ -1533,6 +1553,7 @@
               "getApiEnv",
               "getCodexModel",
               "promptBudgetChars",
+              "resetApiTokenWarningForTest",
               "resolveLearnModels",
               "runCodexCommand",
               "shouldSkipReentrantSync",
@@ -1556,6 +1577,7 @@
               "getKnowledgeDbPath",
               "getLearnedDir",
               "getLearningDbPath",
+              "getSummarizerCwd",
               "getSuperpowersDir",
               "indexDirPath",
               "statIfExists",
@@ -1662,6 +1684,58 @@
           "indexUnprocessed"
         ]
       },
+      "src/learn/agent-backend.ts": {
+        "externalDependencies": [],
+        "nodeDependencies": [],
+        "internalDependencies": [
+          {
+            "file": "src/api-endpoint.ts",
+            "imports": [
+              "validateApiBaseUrl"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/gpu-reservation.ts",
+            "imports": [
+              "gpuReservationBlock"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/credential-env.ts",
+            "imports": [
+              "isApiKeySource",
+              "STRIPPED_CREDENTIAL_ENV",
+              "withoutCredentials"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/learn/learn-config.ts",
+            "imports": [
+              "learnConfig",
+              "LearnBackend"
+            ],
+            "typeOnly": false
+          }
+        ],
+        "exports": [
+          "isApiKeySource",
+          "STRIPPED_CREDENTIAL_ENV",
+          "OLLAMA_PLACEHOLDER_TOKEN",
+          "LearnStop",
+          "ollamaBaseUrl",
+          "learnAgentEnv",
+          "learnAgentModel",
+          "assertGpuFree",
+          "callEstimateUsd",
+          "recordRefusal",
+          "assertNotRefused",
+          "announceBackend",
+          "resetAnnounceForTest"
+        ]
+      },
       "src/learn/agent-runner.ts": {
         "externalDependencies": [
           "@anthropic-ai/claude-agent-sdk"
@@ -1679,6 +1753,13 @@
             "typeOnly": false
           },
           {
+            "file": "src/paths.ts",
+            "imports": [
+              "getSummarizerCwd"
+            ],
+            "typeOnly": false
+          },
+          {
             "file": "src/claude-bin.ts",
             "imports": [
               "claudeExecutableOption"
@@ -1688,7 +1769,22 @@
           {
             "file": "src/learn/learn-config.ts",
             "imports": [
-              "learnConfig"
+              "learnConfig",
+              "LearnBackend"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/learn/agent-backend.ts",
+            "imports": [
+              "announceBackend",
+              "assertGpuFree",
+              "assertNotRefused",
+              "recordRefusal",
+              "isApiKeySource",
+              "learnAgentEnv",
+              "learnAgentModel",
+              "LearnStop"
             ],
             "typeOnly": false
           },
@@ -1710,6 +1806,7 @@
           }
         ],
         "exports": [
+          "READ_TURNS_HINT",
           "DISALLOWED_TOOLS",
           "PidRegistry",
           "BuildAgentQueryOptionsArgs",
@@ -1801,6 +1898,14 @@
               "CallBudget",
               "callCostUsd",
               "solveMany"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/learn/agent-backend.ts",
+            "imports": [
+              "callEstimateUsd",
+              "LearnStop"
             ],
             "typeOnly": false
           },
@@ -2204,6 +2309,7 @@
           "Grade",
           "parseSolverAnswer",
           "samePath",
+          "namesSameFile",
           "gradeLocate",
           "gradeWhen",
           "gradeMulti",
@@ -2490,6 +2596,14 @@
             "typeOnly": false
           },
           {
+            "file": "src/learn/agent-backend.ts",
+            "imports": [
+              "callEstimateUsd",
+              "LearnStop"
+            ],
+            "typeOnly": false
+          },
+          {
             "file": "src/learn/grade.ts",
             "imports": [
               "parseSolverAnswer",
@@ -2531,6 +2645,7 @@
         "internalDependencies": [],
         "exports": [
           "LearnApproveMode",
+          "LearnBackend",
           "LearnConfig",
           "learnEnabled",
           "LEARN_OFF_MESSAGE",
@@ -2539,12 +2654,21 @@
       },
       "src/learn/learn-handlers.ts": {
         "externalDependencies": [],
-        "nodeDependencies": [],
+        "nodeDependencies": [
+          "path"
+        ],
         "internalDependencies": [
           {
             "file": "src/db.ts",
             "imports": [
               "initDatabase"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/paths.ts",
+            "imports": [
+              "getArchiveDir"
             ],
             "typeOnly": false
           },
@@ -2586,6 +2710,13 @@
             "typeOnly": false
           },
           {
+            "file": "src/learn/learn-config.ts",
+            "imports": [
+              "learnConfig"
+            ],
+            "typeOnly": false
+          },
+          {
             "file": "src/search.ts",
             "imports": [
               "*"
@@ -2600,6 +2731,7 @@
           "LearnContext",
           "LearnDigestContext",
           "HIDDEN_EXPAND_MESSAGE",
+          "formatLearnSearchResults",
           "learnSearch",
           "learnRead",
           "learnDigest",
@@ -3155,6 +3287,13 @@
               "ProposedEntry"
             ],
             "typeOnly": true
+          },
+          {
+            "file": "src/learn/learn-config.ts",
+            "imports": [
+              "learnConfig"
+            ],
+            "typeOnly": false
           }
         ],
         "exports": [
@@ -3164,6 +3303,9 @@
           "servedToolNames",
           "PROPOSAL_RECEIVED_MESSAGE",
           "LearnToolServerOptions",
+          "SearchGate",
+          "SEARCH_BUDGET_SPENT_MESSAGE",
+          "boundToolText",
           "buildLearnToolServer"
         ]
       },
@@ -3272,6 +3414,7 @@
               "gradeMulti",
               "gradeRecall",
               "gradeWhen",
+              "namesSameFile",
               "parseSolverAnswer"
             ],
             "typeOnly": false
@@ -3296,6 +3439,13 @@
             "file": "src/learn/semaphore.ts",
             "imports": [
               "globalAgentSemaphore"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/learn/learn-config.ts",
+            "imports": [
+              "learnConfig"
             ],
             "typeOnly": false
           },
@@ -3327,6 +3477,14 @@
             "typeOnly": false
           },
           {
+            "file": "src/learn/agent-backend.ts",
+            "imports": [
+              "callEstimateUsd",
+              "LearnStop"
+            ],
+            "typeOnly": false
+          },
+          {
             "file": "src/learn/prompts.ts",
             "imports": [
               "solverSystemPrompt"
@@ -3348,6 +3506,9 @@
           "callCostUsd",
           "SolveOptions",
           "promptInputsForSnapshot",
+          "finalAnswerPrompt",
+          "readPathsOf",
+          "citesReadPath",
           "solveTask",
           "SolveManyOptions",
           "solveMany"
@@ -3913,6 +4074,7 @@
           }
         ],
         "exports": [
+          "OllamaModelMissingError",
           "GpuReservedError",
           "OLLAMA_UNAVAILABLE_PREFIX",
           "ollamaOutageHost",
@@ -3992,7 +4154,8 @@
           "getKnowledgeDbPath",
           "getLearningDbPath",
           "getExcludeConfigPath",
-          "getExcludedProjects"
+          "getExcludedProjects",
+          "getSummarizerCwd"
         ]
       },
       "src/priority.ts": {
@@ -4039,7 +4202,8 @@
         "exports": [
           "isSecretRedactionEnabled",
           "redactSecrets",
-          "maybeRedactSecrets"
+          "maybeRedactSecrets",
+          "redactJsonl"
         ]
       },
       "src/reentrancy.ts": {
@@ -4369,9 +4533,26 @@
               "redactSecrets"
             ],
             "typeOnly": false
+          },
+          {
+            "file": "src/paths.ts",
+            "imports": [
+              "getSummarizerCwd"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/credential-env.ts",
+            "imports": [
+              "apiTokenWarning",
+              "isApiKeySource",
+              "withoutCredentials"
+            ],
+            "typeOnly": false
           }
         ],
         "exports": [
+          "resetApiTokenWarningForTest",
           "CodexSummarizerCommand",
           "getApiEnv",
           "shouldSkipReentrantSync",
@@ -4406,11 +4587,20 @@
       "src/sync-banner.ts": {
         "externalDependencies": [],
         "nodeDependencies": [],
-        "internalDependencies": [],
+        "internalDependencies": [
+          {
+            "file": "src/credential-env.ts",
+            "imports": [
+              "apiTokenWarning"
+            ],
+            "typeOnly": false
+          }
+        ],
         "exports": [
           "SyncHeadlineTotals",
           "syncHeadline",
-          "outageWarningLine"
+          "outageWarningLine",
+          "apiTokenReportLines"
         ]
       },
       "src/sync-cli.ts": {
@@ -4446,6 +4636,7 @@
           {
             "file": "src/sync-banner.ts",
             "imports": [
+              "apiTokenReportLines",
               "outageWarningLine",
               "syncHeadline"
             ],
@@ -4608,6 +4799,14 @@
             "imports": [
               "renameWithRetry",
               "isSharingViolation"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/redact.ts",
+            "imports": [
+              "isSecretRedactionEnabled",
+              "redactJsonl"
             ],
             "typeOnly": false
           },
@@ -5800,6 +5999,7 @@
             "file": "src/constants.ts",
             "imports": [
               "SUMMARIZER_CONTEXT_MARKER",
+              "envPositiveInt",
               "MAX_INDEXED_MESSAGE_BYTES",
               "truncateForIndex",
               "truncationNoticeFor"
@@ -6059,6 +6259,7 @@
             "imports": [
               "DEP_SENTINELS",
               "JS_SENTINELS",
+              "brokenSentinelPackages",
               "ONNX_BINDING",
               "nodeModulesIsHealthy",
               "onnxBindingPath",
@@ -8158,6 +8359,42 @@
         ],
         "exports": []
       },
+      "test/ingest-redaction.test.ts": {
+        "externalDependencies": [
+          "vitest"
+        ],
+        "nodeDependencies": [
+          "fs",
+          "os",
+          "path"
+        ],
+        "internalDependencies": [
+          {
+            "file": "src/redact.ts",
+            "imports": [
+              "isSecretRedactionEnabled",
+              "redactJsonl"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/sync.ts",
+            "imports": [
+              "syncConversations"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "test/test-utils.ts",
+            "imports": [
+              "suppressConsole",
+              "safeRmSync"
+            ],
+            "typeOnly": false
+          }
+        ],
+        "exports": []
+      },
       "test/integration.test.ts": {
         "externalDependencies": [
           "vitest"
@@ -8222,6 +8459,64 @@
         ],
         "exports": []
       },
+      "test/learn/agent-backend.test.ts": {
+        "externalDependencies": [
+          "vitest"
+        ],
+        "nodeDependencies": [
+          "fs",
+          "os",
+          "path"
+        ],
+        "internalDependencies": [
+          {
+            "file": "src/learn/agent-backend.ts",
+            "imports": [
+              "announceBackend",
+              "assertGpuFree",
+              "callEstimateUsd",
+              "isApiKeySource",
+              "learnAgentEnv",
+              "learnAgentModel",
+              "LearnStop",
+              "OLLAMA_PLACEHOLDER_TOKEN",
+              "resetAnnounceForTest",
+              "STRIPPED_CREDENTIAL_ENV"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/learn/agent-runner.ts",
+            "imports": [
+              "buildAgentQueryOptions",
+              "runAgent"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/learn/learn-config.ts",
+            "imports": [
+              "learnConfig"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/learn/sdk-tools.ts",
+            "imports": [
+              "buildLearnToolServer"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "test/test-utils.ts",
+            "imports": [
+              "safeRmSync"
+            ],
+            "typeOnly": false
+          }
+        ],
+        "exports": []
+      },
       "test/learn/agent-runner.test.ts": {
         "externalDependencies": [
           "vitest"
@@ -8245,6 +8540,7 @@
               "buildAgentQueryOptions",
               "listAgentProcesses",
               "runAgent",
+              "READ_TURNS_HINT",
               "ProcSnapshot"
             ],
             "typeOnly": false
@@ -8956,7 +9252,8 @@
               "learnSearch",
               "learnRead",
               "learnDigest",
-              "learnSkills"
+              "learnSkills",
+              "*"
             ],
             "typeOnly": false
           },
@@ -8964,6 +9261,13 @@
             "file": "src/learn/learn-config.ts",
             "imports": [
               "LEARN_OFF_MESSAGE"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/paths.ts",
+            "imports": [
+              "getArchiveDir"
             ],
             "typeOnly": false
           },
@@ -9939,7 +10243,8 @@
               "buildLearnToolServer",
               "SERVED_TOOL_NAMES",
               "PROPOSE_TOOL_NAME",
-              "servedToolNames"
+              "servedToolNames",
+              "*"
             ],
             "typeOnly": false
           },
@@ -10124,6 +10429,13 @@
             "imports": [
               "safeRmSync",
               "suppressConsole"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/paths.ts",
+            "imports": [
+              "getArchiveDir"
             ],
             "typeOnly": false
           }
@@ -10548,7 +10860,15 @@
             "imports": [
               "summarizerBackend",
               "callOllama",
-              "stripThinking"
+              "stripThinking",
+              "*"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/deferral.ts",
+            "imports": [
+              "*"
             ],
             "typeOnly": false
           }
@@ -10684,6 +11004,27 @@
               "ConversationExchange"
             ],
             "typeOnly": true
+          }
+        ],
+        "exports": []
+      },
+      "test/parser-exchange-id.test.ts": {
+        "externalDependencies": [
+          "vitest"
+        ],
+        "nodeDependencies": [
+          "crypto",
+          "fs",
+          "os",
+          "path"
+        ],
+        "internalDependencies": [
+          {
+            "file": "src/parser.ts",
+            "imports": [
+              "parseConversation"
+            ],
+            "typeOnly": false
           }
         ],
         "exports": []
@@ -11066,6 +11407,32 @@
         ],
         "exports": []
       },
+      "test/search-format-shared-lines.test.ts": {
+        "externalDependencies": [
+          "vitest"
+        ],
+        "nodeDependencies": [],
+        "internalDependencies": [
+          {
+            "file": "src/search.ts",
+            "imports": [
+              "formatResults",
+              "formatMultiConceptResults"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/types.ts",
+            "imports": [
+              "ConversationExchange",
+              "MultiConceptResult",
+              "SearchResult"
+            ],
+            "typeOnly": true
+          }
+        ],
+        "exports": []
+      },
       "test/search-interleave.test.ts": {
         "externalDependencies": [
           "vitest"
@@ -11393,7 +11760,8 @@
           {
             "file": "src/summarizer.ts",
             "imports": [
-              "getApiEnv"
+              "getApiEnv",
+              "*"
             ],
             "typeOnly": false
           },
@@ -11422,6 +11790,13 @@
           },
           {
             "file": "src/summarizer.ts",
+            "imports": [
+              "*"
+            ],
+            "typeOnly": false
+          },
+          {
+            "file": "src/deferral.ts",
             "imports": [
               "*"
             ],
@@ -12929,32 +13304,32 @@
     }
   },
   "statistics": {
-    "totalTypeScriptFiles": 331,
-    "totalSourceFiles": 331,
+    "totalTypeScriptFiles": 337,
+    "totalSourceFiles": 337,
     "totalModules": 4,
-    "totalLinesOfCode": 69472,
-    "totalExports": 767,
+    "totalLinesOfCode": 71913,
+    "totalExports": 800,
     "entryRoots": 6,
-    "reachableFiles": 57,
-    "dormantFiles": 60,
+    "reachableFiles": 58,
+    "dormantFiles": 61,
     "orphanedFiles": 15,
-    "testOnlyFiles": 45,
+    "testOnlyFiles": 46,
     "runtimeCircularDeps": 0,
     "typeOnlyCircularDeps": 1,
-    "totalTypeOnlyImports": 117,
+    "totalTypeOnlyImports": 118,
     "noImporterFileCount": 14,
-    "unusedExportsCount": 118,
+    "unusedExportsCount": 115,
     "circularDepsTruncated": false,
     "runtimeCyclicComponents": 0,
     "typeOnlyCyclicComponents": 1,
     "runtimeFilesInCycles": 0,
     "typeOnlyFilesInCycles": 2,
-    "totalClasses": 13,
-    "totalInterfaces": 165,
-    "totalFunctions": 437,
-    "totalTypeGuards": 14,
+    "totalClasses": 15,
+    "totalInterfaces": 166,
+    "totalFunctions": 460,
+    "totalTypeGuards": 15,
     "totalEnums": 0,
-    "totalConstants": 100,
+    "totalConstants": 104,
     "totalReExports": 9
   },
   "reachability": {
@@ -12966,8 +13341,8 @@
       "test/setup-env.ts",
       "test/global-setup.ts"
     ],
-    "reachableCount": 57,
-    "dormantCount": 60,
+    "reachableCount": 58,
+    "dormantCount": 61,
     "orphaned": [
       "cli/digest-hook.js",
       "cli/episodic-memory.js",
@@ -12997,6 +13372,7 @@
       "src/digest-prompts.ts",
       "src/doctor-learn.ts",
       "src/doctor.ts",
+      "src/learn/agent-backend.ts",
       "src/learn/agent-runner.ts",
       "src/learn/bootstrap.ts",
       "src/learn/cited-ids.ts",
