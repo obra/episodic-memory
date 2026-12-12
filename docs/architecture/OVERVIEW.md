@@ -79,11 +79,11 @@ Regenerate: `repo-tools map . --out=<dir>` · Check: `repo-tools check . --docs=
 | Claim | Value | Source |
 |---|---|---|
 | totalSourceFiles | 348 | repo-tools map |
-| totalLinesOfCode | 74222 | repo-tools map |
-| totalExports | 844 | repo-tools map |
+| totalLinesOfCode | 74247 | repo-tools map |
+| totalExports | 845 | repo-tools map |
 | totalModules | 4 | repo-tools map |
 | entryRoots | 6 | repo-tools map |
 | orphanedFiles | 15 | repo-tools map |
-| dormantFiles | 61 | repo-tools map |
+| dormantFiles | 60 | repo-tools map |
 | runtimeCircularDeps | 0 | repo-tools map |
 | typeOnlyCircularDeps | 1 | repo-tools map |

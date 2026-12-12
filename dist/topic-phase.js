@@ -1,5 +1,6 @@
 import { shouldSkipReentrantSync } from './reentrancy.js';
 import { topicsEnabled } from './constants.js';
+import { logRunLine } from './logging.js';
 /**
  * The topic step of a sync run.
  *
@@ -18,8 +19,10 @@ export async function runTopicPhase(opts = {}) {
         db = opts.db ?? (await import('./db.js')).initDatabase();
         const r = await runTopics(db, opts);
         const deferred = r.deferred ? `, deferred: ${r.deferred}` : '';
-        console.error(`episodic-memory: topics: ${r.installed} installed, ${r.empty} empty, ${r.rejected} rejected, ` +
-            `${r.stale} stale, ${r.skipped} skipped, ${r.failed} failed${deferred}`);
+        const line = `episodic-memory: topics: ${r.installed} installed, ${r.empty} empty, ${r.rejected} rejected, ` +
+            `${r.stale} stale, ${r.skipped} skipped, ${r.failed} failed${deferred}`;
+        console.error(line);
+        logRunLine(line);
         return r;
     }
     catch (err) {

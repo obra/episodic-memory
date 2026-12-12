@@ -11,7 +11,7 @@ import { acquireRefreshedLock, releaseLock } from './lockfile.js';
 import { BACKGROUND_WORKER_ENV, lowerPriorityIfBackgroundWorker } from './priority.js';
 import { spawn } from 'child_process';
 import fs from 'fs';
-import { formatLogLine, getSyncErrorsLogPath, getSyncLogPath, getSyncLockPath, rotateSyncLogIfNeeded } from './logging.js';
+import { formatLogLine, logRunLine, getSyncErrorsLogPath, getSyncLogPath, getSyncLockPath, rotateSyncLogIfNeeded } from './logging.js';
 const args = process.argv.slice(2);
 // Reentrancy guard (#87): if this sync was triggered by a SessionStart hook
 // inside a Claude subprocess that the summarizer just spawned, exit silently.
@@ -200,6 +200,9 @@ async function syncAll() {
         }
         catch { /* a log write must not fail the sync */ }
     }
+    logRunLine(`episodic-memory: sync: ${totals.copied} copied, ${totals.skipped} skipped, ${totals.indexed} indexed, ` +
+        `${syncOptions.skipSummaries ? 'summaries skipped' : `${totals.summarized} summarized, ${totals.pendingSummaries} pending`}, ` +
+        `${totals.errors.length} error(s)`);
     console.log(`  Copied: ${totals.copied}`);
     console.log(`  Skipped: ${totals.skipped}`);
     console.log(`  Indexed: ${totals.indexed}`);

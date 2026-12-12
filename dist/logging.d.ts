@@ -56,3 +56,11 @@ export declare function formatLogLine(level: LogLevel, message: string): string;
  * The write is synchronous. The call throws when the write fails.
  */
 export declare function appendLogLine(level: LogLevel, message: string): void;
+/**
+ * Appends one report line of a sync run to the sync log, and never throws.
+ *
+ * The detached worker of `sync --background` has its stdout and stderr on the sync log already, so the function
+ * writes nothing there. A foreground run (a scheduled task, a manual `sync`) has no such redirect. Its report went
+ * to the console only, and the sync log stayed silent. The function gives that run a timestamped line in the log.
+ */
+export declare function logRunLine(message: string): void;

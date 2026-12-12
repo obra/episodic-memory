@@ -1,6 +1,7 @@
 import type { Database } from './sqlite.js';
 import { shouldSkipReentrantSync } from './reentrancy.js';
 import { topicsEnabled } from './constants.js';
+import { logRunLine } from './logging.js';
 import type { TopicOptions, TopicResult } from './topic-job.js';
 
 /**
@@ -20,10 +21,11 @@ export async function runTopicPhase(opts: TopicOptions & { db?: Database } = {})
     db = opts.db ?? (await import('./db.js')).initDatabase();
     const r = await runTopics(db, opts);
     const deferred = r.deferred ? `, deferred: ${r.deferred}` : '';
-    console.error(
+    const line =
       `episodic-memory: topics: ${r.installed} installed, ${r.empty} empty, ${r.rejected} rejected, ` +
-        `${r.stale} stale, ${r.skipped} skipped, ${r.failed} failed${deferred}`
-    );
+      `${r.stale} stale, ${r.skipped} skipped, ${r.failed} failed${deferred}`;
+    console.error(line);
+    logRunLine(line);
     return r;
   } catch (err) {
     console.error('episodic-memory: topic phase error:', err instanceof Error ? err.message : err);

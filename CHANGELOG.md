@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixed
+
+- A foreground sync run (a scheduled task, a manual `episodic-memory sync`) now appends its sync summary, digest and topics lines to the sync log (`logs/episodic-memory.log`), each with a UTC timestamp. Before, only the detached worker of `sync --background` had its stdio on that log. With `EPISODIC_MEMORY_DISABLE_AUTO_SYNC=1` the SessionStart hook starts no worker, so the log stayed silent while the sync ran from the scheduled task. The detached worker writes no second copy. A failed log write never fails the sync.
+
 ### Documentation
 
 - Roadmap audit (`docs/roadmap/`): mark items shipped on `main` with code/test evidence (summary-in-search, doctor, hook logging, ORT-direct embeddings, dependency PRs 1–7, upstream ports, security doc, FTS5, default secret redaction, test pre-warm). Leave unstarted items unchanged.

@@ -1,6 +1,7 @@
 import type { Database } from './sqlite.js';
 import { digestEnabled, runDigest, type DigestOptions, type DigestResult } from './digest-job.js';
 import { initDatabase } from './db.js';
+import { logRunLine } from './logging.js';
 
 /**
  * The digest step of a sync run.
@@ -15,9 +16,9 @@ export async function runDigestPhase(opts: DigestOptions & { db?: Database } = {
   try {
     db = opts.db ?? initDatabase();
     const r = await runDigest(db, opts);
-    console.error(
-      `episodic-memory: digest: ${r.written} written, ${r.compressed ?? 0} compressed, ${r.skipped} skipped, ${r.failed} failed`
-    );
+    const line = `episodic-memory: digest: ${r.written} written, ${r.compressed ?? 0} compressed, ${r.skipped} skipped, ${r.failed} failed`;
+    console.error(line);
+    logRunLine(line);
     return r;
   } catch (err) {
     console.error('episodic-memory: digest phase error:', err instanceof Error ? err.message : err);

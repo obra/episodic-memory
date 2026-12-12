@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getSuperpowersDir, getIndexDir, superpowersDirPath } from './paths.js';
+import { isBackgroundWorker } from './priority.js';
 /**
  * Returns the `logs` directory under the directory from `getSuperpowersDir`.
  *
@@ -93,4 +94,21 @@ export function formatLogLine(level, message) {
  */
 export function appendLogLine(level, message) {
     fs.appendFileSync(getSyncLogPath(), formatLogLine(level, message), 'utf-8');
+}
+/**
+ * Appends one report line of a sync run to the sync log, and never throws.
+ *
+ * The detached worker of `sync --background` has its stdout and stderr on the sync log already, so the function
+ * writes nothing there. A foreground run (a scheduled task, a manual `sync`) has no such redirect. Its report went
+ * to the console only, and the sync log stayed silent. The function gives that run a timestamped line in the log.
+ */
+export function logRunLine(message) {
+    if (isBackgroundWorker())
+        return;
+    try {
+        appendLogLine('info', message);
+    }
+    catch {
+        // A log write must not fail the sync.
+    }
 }
