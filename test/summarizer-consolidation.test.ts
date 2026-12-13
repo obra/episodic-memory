@@ -225,6 +225,47 @@ describe('3b/#122 — archive-only resume fallback', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// 3b — #103: resumed session exceeds the summarizer model's context window
+// ─────────────────────────────────────────────────────────────────────────────
+describe('3b/#103 — oversized resume fallback', () => {
+  beforeEach(() => vi.mocked(query).mockReset());
+
+  it('isResumeFailure matches subtype success + "Prompt is too long"', () => {
+    expect(isResumeFailure(new SummarizerSdkError(
+      'success', 's', null, 'Prompt is too long'))).toBe(true);
+  });
+
+  it('falls back to transcript text on a "Prompt is too long" resume result', async () => {
+    // The CLI refuses locally, so there is no HTTP status to key on.
+    vi.mocked(query)
+      .mockReturnValueOnce(asyncIterableFor([{
+        type: 'result', subtype: 'success', is_error: true, api_error_status: null,
+        terminal_reason: 'blocking_limit', session_id: 'abc-123',
+        result: 'Prompt is too long',
+      }]) as any)
+      .mockReturnValueOnce(asyncIterableFor([
+        { type: 'result', is_error: false, result: '<summary>Recovered oversized session.</summary>' },
+      ]) as any);
+
+    const result = await summarizeConversation([makeExchange()], 'abc-123');
+    expect(result).toBe('Recovered oversized session.');
+    expect(vi.mocked(query)).toHaveBeenCalledTimes(2);
+    expect((vi.mocked(query).mock.calls[1][0].options as any).resume).toBeUndefined();
+  });
+
+  it('does not retry when the transcript text itself is too long', async () => {
+    vi.mocked(query).mockImplementation(() => asyncIterableFor([{
+      type: 'result', subtype: 'success', is_error: true, api_error_status: null,
+      session_id: 'abc-123', result: 'Prompt is too long',
+    }]) as any);
+
+    await expect(summarizeConversation([makeExchange()], 'abc-123'))
+      .rejects.toThrow('Prompt is too long');
+    expect(vi.mocked(query)).toHaveBeenCalledTimes(2); // resume, then text; no loop
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // 3c — #160: query timeout (injected fake slow query; no live SDK)
 // ─────────────────────────────────────────────────────────────────────────────
 describe('3c/#160 — summarizer query timeout', () => {

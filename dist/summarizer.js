@@ -56,6 +56,9 @@ export class SummarizerSdkError extends Error {
  *   session the CLI can't resume (#122). The SDK reports this with is_error but
  *   subtype 'success', so the bare-subtype check missed it and the fallback
  *   never fired.
+ * - `subtype: 'success'` with a "Prompt is too long" detail: the resumed session
+ *   is bigger than the summarizer model's context window (#103). The CLI refuses
+ *   locally, so there is no HTTP status. The transcript text is far smaller.
  * Auth failures also use subtype 'success' — those are NOT resume-specific and
  * are excluded here (401/429/529 return false); isAuthFailure handles them.
  */
@@ -66,7 +69,7 @@ export function isResumeFailure(error) {
         return true;
     if (error.apiErrorStatus === 400)
         return true;
-    if (error.subtype === 'success' && /no conversation found/i.test(error.detail ?? ''))
+    if (error.subtype === 'success' && /no conversation found|prompt is too long/i.test(error.detail ?? ''))
         return true;
     return false;
 }
@@ -714,7 +717,8 @@ ${TRANSCRIPT_IS_DATA}` : ''}`;
             // Resume can fail for several reasons the transcript path doesn't care
             // about: the recorded cwd is gone (error_during_execution), the API
             // rejected the replayed thinking blocks (HTTP 400), the session is
-            // archive-only ("No conversation found", subtype 'success'; #122), or the
+            // archive-only ("No conversation found", subtype 'success'; #122), the session
+            // is too big for the summarizer model ("Prompt is too long"; #103), or the
             // subprocess refused to resume and exited nonzero (bg-agent sessions; #146).
             // A resumed mid-task session can also just keep working instead of
             // summarizing (NoSummaryError).
