@@ -152,6 +152,7 @@ describe('Codex transcript support', () => {
   let originalClaudeConfigDir: string | undefined;
   let originalCodexHome: string | undefined;
   let originalCursorHome: string | undefined;
+  let originalOmpHome: string | undefined;
   let originalConfigDir: string | undefined;
   let originalTestProjectsDir: string | undefined;
   let originalTestDbPath: string | undefined;
@@ -161,6 +162,7 @@ describe('Codex transcript support', () => {
     originalClaudeConfigDir = process.env.CLAUDE_CONFIG_DIR;
     originalCodexHome = process.env.CODEX_HOME;
     originalCursorHome = process.env.CURSOR_HOME;
+    originalOmpHome = process.env.OMP_HOME;
     originalConfigDir = process.env.EPISODIC_MEMORY_CONFIG_DIR;
     originalTestProjectsDir = process.env.TEST_PROJECTS_DIR;
     originalTestDbPath = process.env.TEST_DB_PATH;
@@ -173,6 +175,8 @@ describe('Codex transcript support', () => {
     else process.env.CODEX_HOME = originalCodexHome;
     if (originalCursorHome === undefined) delete process.env.CURSOR_HOME;
     else process.env.CURSOR_HOME = originalCursorHome;
+    if (originalOmpHome === undefined) delete process.env.OMP_HOME;
+    else process.env.OMP_HOME = originalOmpHome;
     if (originalConfigDir === undefined) delete process.env.EPISODIC_MEMORY_CONFIG_DIR;
     else process.env.EPISODIC_MEMORY_CONFIG_DIR = originalConfigDir;
     if (originalTestProjectsDir === undefined) delete process.env.TEST_PROJECTS_DIR;
@@ -194,6 +198,7 @@ describe('Codex transcript support', () => {
     process.env.CLAUDE_CONFIG_DIR = claudeDir;
     process.env.CODEX_HOME = codexHome;
     process.env.CURSOR_HOME = cursorHome;
+    process.env.OMP_HOME = join(testDir, 'omp');
     process.env.EPISODIC_MEMORY_CONFIG_DIR = join(testDir, 'superpowers');
 
     expect(getConversationSourceDirs()).toEqual([
