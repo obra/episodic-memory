@@ -5,6 +5,7 @@ import { SUMMARIZER_CONTEXT_MARKER } from './constants.js';
 import { getExcludedProjects, findJsonlFiles, statIfExists } from './paths.js';
 import { formatErrorSentinel, shouldQueueForSummary } from './summary-sentinel.js';
 import { getMaxMessageBytes, isOversizeExchange } from './message-size.js';
+import { cloneOrCopyFile } from './clone-file.js';
 
 const EXCLUSION_MARKERS = [
   '<INSTRUCTIONS-TO-EPISODIC-MEMORY>DO NOT INDEX THIS CHAT</INSTRUCTIONS-TO-EPISODIC-MEMORY>',
@@ -154,7 +155,7 @@ function copyIfNewer(src: string, dest: string): boolean {
   // and always remove the temp file so a failure never leaves a full copy behind.
   const tempDest = dest + '.tmp.' + process.pid;
   try {
-    fs.copyFileSync(src, tempDest);
+    cloneOrCopyFile(src, tempDest); // copy-on-write clone where supported
     for (let attempt = 0; ; attempt++) {
       try {
         fs.renameSync(tempDest, dest); // Atomic on same filesystem
