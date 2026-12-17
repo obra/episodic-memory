@@ -16,7 +16,7 @@ interface OpencodeSessionRow {
   project_id: string;
   slug: string;
   directory: string;
-  title: string;
+  title: string | null;
   version: string;
   time_created: number;
   time_updated: number;
@@ -90,31 +90,92 @@ function shouldExportSession(filePath: string, sessionUpdatedMs: number): boolea
   return Math.round(stat.mtimeMs) < Math.floor(sessionUpdatedMs);
 }
 
-function writeSessionTranscript(
-  db: Database.Database,
-  session: OpencodeSessionRow,
-  filePath: string
-): void {
+interface OpencodeRows {
+  messages: OpencodeMessageRow[];
+  parts: OpencodePartRow[];
+}
+
+function loadV1Rows(db: Database.Database, sessionId: string): OpencodeRows {
   const messages = db.prepare(`
     SELECT id, session_id, time_created, time_updated, data
     FROM message
     WHERE session_id = ?
     ORDER BY time_created, id
-  `).all(session.id) as OpencodeMessageRow[];
+  `).all(sessionId) as OpencodeMessageRow[];
+  const parts = db.prepare(`
+    SELECT id, message_id, session_id, time_created, time_updated, data
+    FROM part
+    WHERE session_id = ?
+    ORDER BY time_created, id
+  `).all(sessionId) as OpencodePartRow[];
+  return { messages, parts };
+}
 
-  const partsByMessage = new Map<string, OpencodePartRow[]>();
-  if (messages.length > 0) {
-    const parts = db.prepare(`
-      SELECT id, message_id, session_id, time_created, time_updated, data
-      FROM part
-      WHERE session_id = ?
-      ORDER BY time_created, id
-    `).all(session.id) as OpencodePartRow[];
-    for (const part of parts) {
-      const list = partsByMessage.get(part.message_id) || [];
-      list.push(part);
-      partsByMessage.set(part.message_id, list);
+function toV1Part(part: any): Record<string, unknown> {
+  if (part?.type !== 'tool') return part;
+  const state = part.state || {};
+  const output = Array.isArray(state.content)
+    ? state.content.filter((c: any) => typeof c?.text === 'string').map((c: any) => c.text).join('\n')
+    : undefined;
+  return {
+    type: 'tool',
+    callID: part.id,
+    tool: part.name,
+    state: {
+      status: state.status,
+      input: state.input,
+      output: state.error?.message ?? output,
+      time: { start: part.time?.ran ?? part.time?.created, end: part.time?.completed },
+    },
+  };
+}
+
+// opencode v2 moved messages to session_message/session_part; map them to the v1 shape the
+// parser reads. Only user/assistant rows are turns; synthetic and system rows are injected text.
+function loadV2Rows(db: Database.Database, sessionId: string): OpencodeRows {
+  const rows = db.prepare(`
+    SELECT id, session_id, type, time_created, time_updated, data
+    FROM session_message
+    WHERE session_id = ? AND type IN ('user', 'assistant')
+    ORDER BY seq
+  `).all(sessionId) as (OpencodeMessageRow & { type: string })[];
+  const partData = db.prepare(`
+    SELECT data FROM session_part WHERE message_id = ? ORDER BY ordinal
+  `);
+
+  const result: OpencodeRows = { messages: [], parts: [] };
+  for (const { type, ...row } of rows) {
+    const { text, content, ...message } = JSON.parse(row.data);
+    let parts: any[];
+    if (type === 'user') {
+      parts = [{ type: 'text', text }];
+    } else {
+      const stored = partData.all(row.id) as { data: string }[];
+      parts = stored.length > 0 ? stored.map(part => JSON.parse(part.data)) : content ?? [];
     }
+    result.messages.push({ ...row, data: JSON.stringify({ ...message, role: type }) });
+    parts.forEach((part, ordinal) => result.parts.push({
+      id: `${row.id}-${ordinal}`,
+      message_id: row.id,
+      session_id: row.session_id,
+      time_created: row.time_created,
+      time_updated: row.time_updated,
+      data: JSON.stringify(toV1Part(part)),
+    }));
+  }
+  return result;
+}
+
+function writeSessionTranscript(
+  session: OpencodeSessionRow,
+  { messages, parts: allParts }: OpencodeRows,
+  filePath: string
+): void {
+  const partsByMessage = new Map<string, OpencodePartRow[]>();
+  for (const part of allParts) {
+    const list = partsByMessage.get(part.message_id) || [];
+    list.push(part);
+    partsByMessage.set(part.message_id, list);
   }
 
   const lines: string[] = [];
@@ -202,7 +263,9 @@ export function exportOpencodeSessions(options: {
 
   const db = new Database(dbPath, { readonly: true, fileMustExist: true });
   try {
-    if (!tableExists(db, 'session') || !tableExists(db, 'message') || !tableExists(db, 'part')) {
+    const hasV1 = ['session', 'message', 'part'].every(table => tableExists(db, table));
+    const hasV2 = ['session_v2', 'session_message', 'session_part'].every(table => tableExists(db, table));
+    if (!hasV1 && !hasV2) {
       return result;
     }
 
@@ -220,10 +283,17 @@ export function exportOpencodeSessions(options: {
         s.model,
         p.name AS project_name,
         p.worktree AS project_worktree
-      FROM session s
+      FROM ${hasV2 ? 'session_v2' : 'session'} s
       LEFT JOIN project p ON p.id = s.project_id
       ORDER BY s.time_updated, s.id
     `).all() as OpencodeSessionRow[];
+
+    const v1Updated = new Map<string, number>();
+    if (hasV1 && hasV2) {
+      const v1Sessions = db.prepare('SELECT id, time_updated FROM session').all() as
+        { id: string; time_updated: number }[];
+      for (const v1 of v1Sessions) v1Updated.set(v1.id, v1.time_updated);
+    }
 
     for (const session of sessions) {
       try {
@@ -235,7 +305,13 @@ export function exportOpencodeSessions(options: {
           result.skipped++;
           continue;
         }
-        writeSessionTranscript(db, session, filePath);
+        // v2's copy of a v1 session can lack messages, so use it only once the session continues in v2.
+        const unchangedSinceV1 = v1Updated.get(session.id) === session.time_updated;
+        let rows = hasV2 && !unchangedSinceV1 ? loadV2Rows(db, session.id) : loadV1Rows(db, session.id);
+        if (rows.messages.length === 0 && v1Updated.has(session.id)) {
+          rows = loadV1Rows(db, session.id);
+        }
+        writeSessionTranscript(session, rows, filePath);
         result.exported++;
       } catch (error) {
         result.errors.push({

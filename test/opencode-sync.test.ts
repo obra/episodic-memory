@@ -7,6 +7,7 @@ import {
   exportOpencodeSessions,
   getOpencodeTranscriptFilePath,
 } from '../src/opencode-sync.js';
+import { parseConversation } from '../src/parser.js';
 
 describe('opencode sync export', () => {
   let testDir: string;
@@ -180,5 +181,120 @@ describe('opencode sync export', () => {
     expect(result.skipped).toBe(0);
     expect(result.errors).toEqual([]);
     expect(statSync(transcriptDir).isDirectory()).toBe(true);
+  });
+
+  describe('opencode v2 tables', () => {
+    beforeEach(() => {
+      const db = new Database(dbPath);
+      // v2 copies every v1 session into session_v2 and stops writing the v1 tables.
+      db.exec(`
+        CREATE TABLE session_v2 (
+          id TEXT PRIMARY KEY, project_id TEXT NOT NULL, slug TEXT NOT NULL, directory TEXT NOT NULL,
+          title TEXT, version TEXT NOT NULL, time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL,
+          agent TEXT, model TEXT
+        );
+        CREATE TABLE session_message (
+          id TEXT PRIMARY KEY, session_id TEXT NOT NULL, type TEXT NOT NULL, seq INTEGER NOT NULL,
+          time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL, data TEXT NOT NULL
+        );
+        CREATE TABLE session_part (
+          message_id TEXT NOT NULL, session_id TEXT NOT NULL, ordinal INTEGER NOT NULL, type TEXT NOT NULL,
+          call_id TEXT, time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL, data TEXT NOT NULL,
+          PRIMARY KEY (message_id, ordinal)
+        );
+        INSERT INTO session_v2 SELECT id, project_id, slug, directory, title, version, time_created,
+          time_updated, agent, model FROM session;
+        INSERT INTO session_v2 VALUES ('ses_v2', 'proj_1', 'v2', '/work/example-project', NULL, '2.6.3',
+          1800000000000, 1800000009000, 'build', '{"id":"claude-haiku-5.5","providerID":"github-copilot"}');
+      `);
+      const message = db.prepare(`INSERT INTO session_message VALUES (?, 'ses_v2', ?, ?, ?, ?, ?)`);
+      const add = (id: string, type: string, seq: number, data: object) =>
+        message.run(id, type, seq, 1800000000000 + seq, 1800000000000 + seq, JSON.stringify(data));
+      add('m1', 'system', 1, { text: 'Injected instructions.' });
+      add('m2', 'user', 2, { text: 'Which table holds v2 sessions?', files: [], time: { created: 1800000000002 } });
+      add('m3', 'assistant', 3, {
+        agent: 'build',
+        model: { id: 'claude-haiku-5.5', providerID: 'github-copilot' },
+        time: { created: 1800000000003, completed: 1800000000004 },
+        content: [{ type: 'reasoning', text: 'private thought' }, { type: 'text', text: 'Checking inline.' }],
+      });
+      add('m4', 'synthetic', 4, { text: 'Hook feedback.' });
+      add('m5', 'assistant', 5, { agent: 'build', time: { created: 1800000000005 }, content: [] });
+      add('m6', 'idle', 6, { outcome: 'success' });
+
+      const part = db.prepare(`INSERT INTO session_part VALUES ('m5', 'ses_v2', ?, ?, ?, 1800000000005, 1800000000005, ?)`);
+      part.run(1, 'tool', 'call_bad', JSON.stringify({
+        type: 'tool', id: 'call_bad', name: 'read', time: { created: 1800000000005 },
+        state: { status: 'error', input: { path: 'x' }, error: { type: 'unknown', message: 'no such file' } },
+      }));
+      part.run(0, 'tool', 'call_ok', JSON.stringify({
+        type: 'tool', id: 'call_ok', name: 'shell', time: { created: 1800000000005 },
+        state: { status: 'completed', input: { command: 'ls' }, content: [{ type: 'text', text: 'a.txt' }] },
+      }));
+      part.run(2, 'text', null, JSON.stringify({ type: 'text', text: 'session_v2 holds them.' }));
+      db.close();
+    });
+
+    const exportAndParse = async (sessionId: string) => {
+      const result = exportOpencodeSessions();
+      const file = getOpencodeTranscriptFilePath(transcriptDir, { sessionId, directory: '/work/example-project' });
+      return { result, exchanges: await parseConversation(file, 'example-project', file) };
+    };
+
+    it('makes a v2 session searchable as one exchange with its text and tool calls', async () => {
+      const { result, exchanges } = await exportAndParse('ses_v2');
+
+      expect(result.errors).toEqual([]);
+      expect(exchanges).toHaveLength(1);
+      expect(exchanges[0]).toMatchObject({
+        userMessage: 'Which table holds v2 sessions?',
+        assistantMessage: 'Checking inline.\n\nsession_v2 holds them.',
+        sessionId: 'ses_v2',
+        agentVersion: '2.6.3',
+        model: 'claude-haiku-5.5',
+        modelProvider: 'github-copilot',
+      });
+      expect(exchanges[0].toolCalls).toMatchObject([
+        { id: 'call_ok', toolName: 'shell', toolInput: { command: 'ls' }, toolResult: 'a.txt', isError: false },
+        { id: 'call_bad', toolName: 'read', toolResult: 'no such file', isError: true },
+      ]);
+    });
+
+    it('reads the v1 messages of a continued session whose messages v2 did not migrate', async () => {
+      const db = new Database(dbPath);
+      db.prepare(`UPDATE session_v2 SET time_updated = time_updated + 1000 WHERE id = 'ses_test123'`).run();
+      db.close();
+      const { result, exchanges } = await exportAndParse('ses_test123');
+
+      expect(result.exported).toBe(2);
+      expect(exchanges).toHaveLength(1);
+      expect(exchanges[0].userMessage).toBe('Remember the opencode export contract.');
+    });
+
+    it('keeps the v1 messages of a session unchanged since the upgrade, and reads v2 once it continues', async () => {
+      const db = new Database(dbPath);
+      const add = db.prepare(`INSERT INTO session_message VALUES (?, 'ses_test123', ?, ?, 1, 1, ?)`);
+      add.run('old1', 'user', 1, JSON.stringify({ text: 'Migrated question.' }));
+      add.run('old2', 'assistant', 2, JSON.stringify({ content: [{ type: 'text', text: 'Migrated answer.' }] }));
+
+      const before = await exportAndParse('ses_test123');
+      expect(before.exchanges[0].userMessage).toBe('Remember the opencode export contract.');
+
+      db.prepare(`UPDATE session_v2 SET time_updated = time_updated + 1000 WHERE id = 'ses_test123'`).run();
+      db.close();
+      const after = await exportAndParse('ses_test123');
+      expect(after.exchanges[0].userMessage).toBe('Migrated question.');
+    });
+
+    it('exports v2 sessions from a database without the v1 tables', async () => {
+      const db = new Database(dbPath);
+      db.exec('DROP TABLE session; DROP TABLE message; DROP TABLE part;');
+      db.close();
+
+      const { result, exchanges } = await exportAndParse('ses_v2');
+
+      expect(result.errors).toEqual([]);
+      expect(exchanges).toHaveLength(1);
+    });
   });
 });
