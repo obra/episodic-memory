@@ -128,6 +128,7 @@ describe('install-runner — runNpmInstall termination handling (#161)', () => {
     expect(command).toMatch(/^npm(\.cmd)?$/);
     expect(args[0]).toBe('install');
     expect(args).toContain('--omit=dev');
+    expect(args).toContain('--no-bin-links');
     expect(options.cwd).toBe(root);
 
     child.emit('exit', 0);
