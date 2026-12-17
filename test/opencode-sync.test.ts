@@ -157,6 +157,19 @@ describe('opencode sync export', () => {
     expect(second.skipped).toBe(1);
   });
 
+  it('does not re-export unchanged sessions whatever the millisecond of their update time', () => {
+    const db = new Database(dbPath);
+    const insert = db.prepare(`
+      INSERT INTO session SELECT ?, project_id, slug, directory, title, version, time_created, ?, agent, model
+      FROM session WHERE id = 'ses_test123'
+    `);
+    for (let ms = 1; ms <= 50; ms++) insert.run(`ses_ms${ms}`, 1700000004000 + ms);
+    db.close();
+
+    expect(exportOpencodeSessions().exported).toBe(51);
+    expect(exportOpencodeSessions().exported).toBe(0);
+  });
+
   it('returns no work when the opencode database is missing', () => {
     rmSync(dbPath, { force: true });
     mkdirSync(transcriptDir, { recursive: true });

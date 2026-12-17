@@ -86,7 +86,8 @@ export function getOpencodeTranscriptFilePath(
 function shouldExportSession(filePath: string, sessionUpdatedMs: number): boolean {
   if (!fs.existsSync(filePath)) return true;
   const stat = fs.statSync(filePath);
-  return Math.floor(stat.mtimeMs) < Math.floor(sessionUpdatedMs);
+  // utimes can store a millisecond as x.9999, which floor() would read as 1 ms too old.
+  return Math.round(stat.mtimeMs) < Math.floor(sessionUpdatedMs);
 }
 
 function writeSessionTranscript(
