@@ -137,7 +137,8 @@ export function runNpmInstall(pluginRoot, { spawn = defaultSpawn, lockHandle } =
   // vitest, typescript) is never loaded at runtime. Skipping it makes this
   // install smaller and faster, and drops native postinstall steps (esbuild's
   // binary check) that can fail the whole install (#203).
-  const child = spawn(npmCommand, ['install', '--omit=dev', '--no-audit', '--no-fund'], {
+  // Codex rejects symlinks in the plugin cache, including npm's node_modules/.bin entries.
+  const child = spawn(npmCommand, ['install', '--omit=dev', '--no-bin-links', '--no-audit', '--no-fund'], {
     cwd: pluginRoot,
     stdio: ['ignore', 'pipe', 'pipe'],
     shell: isWindows, // On Windows, we need shell: true to find npm.cmd
