@@ -114,3 +114,61 @@ describe('insertExchange with last_indexed', () => {
     db.close();
   });
 });
+
+describe('archive_path index (#216)', () => {
+  const testDir = path.join(os.tmpdir(), 'archive-path-index-test-' + Date.now());
+  const dbPath = path.join(testDir, 'test.db');
+
+  beforeEach(() => {
+    fs.mkdirSync(testDir, { recursive: true });
+    process.env.TEST_DB_PATH = dbPath;
+  });
+
+  afterEach(() => {
+    delete process.env.TEST_DB_PATH;
+    fs.rmSync(testDir, { recursive: true, force: true });
+  });
+
+  it('uses idx_archive_path for high-water mark, last_indexed, and distinct archive_path queries', () => {
+    const db = initDatabase();
+
+    const highWaterPlan = db
+      .prepare('EXPLAIN QUERY PLAN SELECT COALESCE(MAX(line_end), 0) as maxLine FROM exchanges WHERE archive_path = ?')
+      .all('/archive/project/a.jsonl') as Array<{ detail: string }>;
+    expect(highWaterPlan.map(r => r.detail).join('\n')).toMatch(/USING (COVERING )?INDEX idx_archive_path/);
+
+    const lastIndexedPlan = db
+      .prepare('EXPLAIN QUERY PLAN SELECT MAX(last_indexed) as lastIndexed FROM exchanges WHERE archive_path = ?')
+      .all('/archive/project/a.jsonl') as Array<{ detail: string }>;
+    expect(lastIndexedPlan.map(r => r.detail).join('\n')).toMatch(/USING (COVERING )?INDEX idx_archive_path/);
+
+    const distinctPlan = db
+      .prepare('EXPLAIN QUERY PLAN SELECT DISTINCT archive_path FROM exchanges')
+      .all() as Array<{ detail: string }>;
+    expect(distinctPlan.map(r => r.detail).join('\n')).toMatch(/USING (COVERING )?INDEX idx_archive_path/);
+
+    db.close();
+  });
+
+  it('adds idx_archive_path when opening an existing database without it', () => {
+    const legacy = new Database(dbPath);
+    legacy.exec(`
+      CREATE TABLE exchanges (
+        id TEXT PRIMARY KEY,
+        project TEXT NOT NULL,
+        timestamp TEXT NOT NULL,
+        user_message TEXT NOT NULL,
+        assistant_message TEXT NOT NULL,
+        archive_path TEXT NOT NULL,
+        line_start INTEGER NOT NULL,
+        line_end INTEGER NOT NULL
+      )
+    `);
+    legacy.close();
+
+    const db = initDatabase();
+    const indexes = db.prepare(`PRAGMA index_list('exchanges')`).all() as Array<{ name: string }>;
+    expect(indexes.some(i => i.name === 'idx_archive_path')).toBe(true);
+    db.close();
+  });
+});
