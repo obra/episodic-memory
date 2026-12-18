@@ -216,11 +216,11 @@ export function exportOpencodeSessions(options = {}) {
       LEFT JOIN project p ON p.id = s.project_id
       ORDER BY s.time_updated, s.id
     `).all();
-        const v1Updated = new Map();
+        const v1Sessions = new Set();
         if (hasV1 && hasV2) {
-            const v1Sessions = db.prepare('SELECT id, time_updated FROM session').all();
-            for (const v1 of v1Sessions)
-                v1Updated.set(v1.id, v1.time_updated);
+            const rows = db.prepare('SELECT id FROM session').all();
+            for (const row of rows)
+                v1Sessions.add(row.id);
         }
         for (const session of sessions) {
             try {
@@ -232,11 +232,22 @@ export function exportOpencodeSessions(options = {}) {
                     result.skipped++;
                     continue;
                 }
-                // v2's copy of a v1 session can lack messages, so use it only once the session continues in v2.
-                const unchangedSinceV1 = v1Updated.get(session.id) === session.time_updated;
-                let rows = hasV2 && !unchangedSinceV1 ? loadV2Rows(db, session.id) : loadV1Rows(db, session.id);
-                if (rows.messages.length === 0 && v1Updated.has(session.id)) {
+                let rows;
+                if (!hasV2) {
                     rows = loadV1Rows(db, session.id);
+                }
+                else if (!v1Sessions.has(session.id)) {
+                    rows = loadV2Rows(db, session.id);
+                }
+                else {
+                    // v2 copies a v1 session's messages only partly. Keep the v1 rows first and append the
+                    // v2 rows they lack, so earlier transcript lines (the indexer's high-water mark) never move.
+                    rows = loadV1Rows(db, session.id);
+                    const seen = new Set(rows.messages.map(message => message.id));
+                    const added = loadV2Rows(db, session.id);
+                    const kept = new Set(added.messages.filter(message => !seen.has(message.id)).map(message => message.id));
+                    rows.messages.push(...added.messages.filter(message => kept.has(message.id)));
+                    rows.parts.push(...added.parts.filter(part => kept.has(part.message_id)));
                 }
                 writeSessionTranscript(session, rows, filePath);
                 result.exported++;

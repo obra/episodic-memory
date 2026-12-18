@@ -271,19 +271,30 @@ describe('opencode sync export', () => {
       expect(exchanges[0].userMessage).toBe('Remember the opencode export contract.');
     });
 
-    it('keeps the v1 messages of a session unchanged since the upgrade, and reads v2 once it continues', async () => {
+    it('keeps a partly migrated session\'s v1 history and line positions when it continues in v2', async () => {
       const db = new Database(dbPath);
       const add = db.prepare(`INSERT INTO session_message VALUES (?, 'ses_test123', ?, ?, 1, 1, ?)`);
-      add.run('old1', 'user', 1, JSON.stringify({ text: 'Migrated question.' }));
-      add.run('old2', 'assistant', 2, JSON.stringify({ content: [{ type: 'text', text: 'Migrated answer.' }] }));
+      // v2 copied the user message (same id) but not the assistant reply.
+      add.run('msg_user', 'user', 1, JSON.stringify({ text: 'Remember the opencode export contract.' }));
+      const transcript = getOpencodeTranscriptFilePath(transcriptDir, {
+        sessionId: 'ses_test123', directory: '/work/example-project',
+      });
+      await exportAndParse('ses_test123');
+      const before = readFileSync(transcript, 'utf-8').trim().split('\n');
 
-      const before = await exportAndParse('ses_test123');
-      expect(before.exchanges[0].userMessage).toBe('Remember the opencode export contract.');
-
+      add.run('new_user', 'user', 2, JSON.stringify({ text: 'Follow-up in v2.' }));
+      add.run('new_assistant', 'assistant', 3, JSON.stringify({ content: [{ type: 'text', text: 'Answered in v2.' }] }));
       db.prepare(`UPDATE session_v2 SET time_updated = time_updated + 1000 WHERE id = 'ses_test123'`).run();
       db.close();
-      const after = await exportAndParse('ses_test123');
-      expect(after.exchanges[0].userMessage).toBe('Migrated question.');
+      const { exchanges } = await exportAndParse('ses_test123');
+      const after = readFileSync(transcript, 'utf-8').trim().split('\n');
+
+      // Line 1 is the session header; the indexer resumes after the last indexed line.
+      expect(after.slice(1, before.length)).toEqual(before.slice(1));
+      expect(exchanges.map(e => [e.userMessage, e.assistantMessage])).toEqual([
+        ['Remember the opencode export contract.', 'The opencode export contract is JSONL.'],
+        ['Follow-up in v2.', 'Answered in v2.'],
+      ]);
     });
 
     it('exports v2 sessions from a database without the v1 tables', async () => {
