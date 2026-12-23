@@ -23,6 +23,25 @@ export function suppressConsole(): () => void {
 }
 
 /**
+ * Store a transcript where `claude --resume` looks for a session started in
+ * `cwd`: <claude dir>/projects/<encoded cwd>/<sessionId>.jsonl.
+ */
+export function writeClaudeTranscript(cwd: string, sessionId: string): void {
+  const claudeDir = process.env.CLAUDE_CONFIG_DIR!; // isolated by setup-isolated-config.ts
+  const folder = fs.realpathSync(cwd).replace(/[^a-zA-Z0-9]/g, '-');
+  const projectDir = path.join(claudeDir, 'projects', folder);
+  fs.mkdirSync(projectDir, { recursive: true });
+  fs.writeFileSync(path.join(projectDir, `${sessionId}.jsonl`), '');
+}
+
+/** Create a working directory from which `sessionId` can be resumed. */
+export function createResumableCwd(sessionId: string): string {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'episodic-memory-resume-'));
+  writeClaudeTranscript(cwd, sessionId);
+  return cwd;
+}
+
+/**
  * Create a temporary test database that will be cleaned up automatically
  */
 export function createTestDb(): { db: Database.Database; cleanup: () => void } {

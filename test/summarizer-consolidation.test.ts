@@ -21,7 +21,10 @@ import {
   summarizeConversation,
   type SummarizerQueryFn,
 } from '../src/summarizer.js';
+import { createResumableCwd } from './test-utils.js';
 import type { ConversationExchange } from '../src/types.js';
+
+const resumableCwd = createResumableCwd('abc-123');
 
 function asyncIterableFor(messages: unknown[]): AsyncIterable<unknown> {
   return {
@@ -58,7 +61,7 @@ function makeExchange(overrides: Partial<ConversationExchange> = {}): Conversati
     lineStart: 1,
     lineEnd: 2,
     sessionId: 'abc-123',
-    cwd: '/tmp/nonexistent-cwd-for-test',
+    cwd: resumableCwd,
     ...overrides,
   };
 }

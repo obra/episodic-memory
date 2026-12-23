@@ -13,6 +13,7 @@ import {
   NoSummaryError,
   TRANSCRIPT_IS_DATA,
 } from '../src/summarizer.js';
+import { createResumableCwd } from './test-utils.js';
 
 function reply(result: string): AsyncIterable<unknown> {
   const messages = [{ type: 'result', is_error: false, result }];
@@ -103,7 +104,8 @@ describe('summarizeConversation — transcript is data, not instructions', () =>
       .mockReturnValueOnce(reply('Let me verify the current state of the codebase first.') as any)
       .mockReturnValueOnce(reply('<summary>Fixed two forecasting bugs in the budget scheduler.</summary>') as any);
 
-    const exchanges = [makeExchange(0, { sessionId: 'abc-123' }), makeExchange(1, { sessionId: 'abc-123' })];
+    const session = { sessionId: 'abc-123', cwd: createResumableCwd('abc-123') };
+    const exchanges = [makeExchange(0, session), makeExchange(1, session)];
     const result = await summarizeConversation(exchanges, 'abc-123');
 
     expect(result).toBe('Fixed two forecasting bugs in the budget scheduler.');

@@ -1,10 +1,12 @@
 import fs from 'fs';
+import path from 'path';
 import { query } from '@anthropic-ai/claude-agent-sdk';
 import { SUMMARIZER_CONTEXT_MARKER } from './constants.js';
 import { VERSION } from './version.js';
 import { spawn } from 'child_process';
 import { createInterface } from 'readline';
 import { codexVersionRequirementMessage, parseCodexCliVersion, versionMeetsMinimum, } from './codex-support.js';
+import { getClaudeDir } from './paths.js';
 /** Max chars of SDK `result` text kept on SummarizerSdkError (see #138). */
 const SDK_ERROR_DETAIL_MAX = 300;
 /**
@@ -357,6 +359,26 @@ export function buildSummarizerQueryOptions(args) {
         }),
     };
 }
+/**
+ * Whether `claude --resume <sessionId>` started in `cwd` can find the session.
+ * It only looks in <claude dir>/projects/<folder>/, where <folder> is cwd's real
+ * path with non-alphanumerics replaced by '-'. Past 200 characters Claude Code
+ * truncates that name and appends a hash, so match on the prefix.
+ */
+function canResumeFrom(cwd, sessionId) {
+    try {
+        const folder = fs.realpathSync(cwd).normalize('NFC').replace(/[^a-zA-Z0-9]/g, '-');
+        const projectsDir = path.join(getClaudeDir(), 'projects');
+        const folders = folder.length <= 200
+            ? [folder]
+            : fs.readdirSync(projectsDir).filter(name => name.startsWith(`${folder.slice(0, 200)}-`));
+        return folders.some(name => fs.existsSync(path.join(projectsDir, name, `${sessionId}.jsonl`)));
+    }
+    catch {
+        // cwd or the projects directory is gone: nothing to resume from.
+        return false;
+    }
+}
 export function buildCodexSummaryPrompt() {
     return `${SUMMARIZER_CONTEXT_MARKER}.
 
@@ -676,8 +698,12 @@ export async function summarizeConversation(exchanges, sessionId) {
         // would fail on every one before the no-resume retry kicks in. Treat
         // missing harness as Claude for backward compatibility with old archives.
         const isClaudeSession = exchanges.some(e => e.harness === 'claude' || e.harness === undefined);
-        const claudeSessionId = !codexSessionId && isClaudeSession ? sessionId : undefined;
-        const cwd = claudeSessionId ? exchanges.find(e => e.cwd)?.cwd : undefined;
+        // Only attempt a resume that can find its transcript: one bound to fail
+        // still spawns a whole Claude subprocess before the fallback below.
+        const cwd = !codexSessionId && isClaudeSession && sessionId
+            ? exchanges.find(e => e.cwd && canResumeFrom(e.cwd, sessionId))?.cwd
+            : undefined;
+        const claudeSessionId = cwd ? sessionId : undefined;
         const conversationText = claudeSessionId
             ? '' // When resuming, no need to include conversation text - it's already in context
             : formatConversationText(exchanges);
