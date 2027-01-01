@@ -7,7 +7,7 @@ import { runMigrationBatch, countStale } from './embedding-migration.js';
 import { exportOpencodeSessions } from './opencode-sync.js';
 import { spawn } from 'child_process';
 import fs from 'fs';
-import { formatLogLine, getSyncLogPath, getSyncLockPath } from './logging.js';
+import { appendLogLine, getSyncLogPath, getSyncLockPath } from './logging.js';
 import { acquireFileLock, readLockHolder, releaseFileLock } from './file-lock.js';
 const args = process.argv.slice(2);
 // Reentrancy guard (#87): if this sync was triggered by a SessionStart hook
@@ -129,10 +129,10 @@ if (isBackground) {
     const filteredArgs = args.filter(arg => arg !== '--background');
     const logPath = getSyncLogPath();
     const logFd = fs.openSync(logPath, 'a');
-    fs.writeSync(logFd, formatLogLine('info', `Starting background sync from pid ${process.pid}`));
     // Spawn a detached process
     const child = spawn(process.execPath, [
         process.argv[1], // This script
+        '--background-worker',
         ...filteredArgs
     ], {
         detached: true,
@@ -168,6 +168,21 @@ process.on('exit', releaseSyncLockOnce);
 process.on('SIGINT', () => { releaseSyncLockOnce(); process.exit(130); });
 process.on('SIGTERM', () => { releaseSyncLockOnce(); process.exit(143); });
 process.on('SIGHUP', () => { releaseSyncLockOnce(); process.exit(129); });
+if (args.includes('--background-worker')) {
+    const raw = process.env.EPISODIC_MEMORY_SYNC_MIN_INTERVAL_MINUTES ?? '';
+    const minutes = /^\d+$/.test(raw) ? Number(raw) : 30;
+    const timestampPath = `${syncLockPath}.last-start`;
+    const previous = fs.statSync(timestampPath, { throwIfNoEntry: false });
+    if (previous) {
+        const ageMs = Date.now() - previous.mtimeMs;
+        if (ageMs >= 0 && ageMs < minutes * 60_000) {
+            appendLogLine('info', 'Skipping background sync during cooldown');
+            process.exit(0);
+        }
+    }
+    fs.writeFileSync(timestampPath, '');
+    appendLogLine('info', `Starting background sync from pid ${process.pid}`);
+}
 // Before getConversationSourceDirs(): this export generates the opencode
 // transcripts that call then discovers.
 if (!onlyHarnesses || onlyHarnesses.includes('opencode')) {

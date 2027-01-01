@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- SessionStart background syncs now start at most once every 30 minutes by default. Set `EPISODIC_MEMORY_SYNC_MIN_INTERVAL_MINUTES` to adjust the interval or to `0` to disable it (#188).
 - Native database installs now use the N-API-based `better-sqlite3` 13.x line, so switching Node versions no longer leaves an ABI-specific binding behind. This also avoids a Node 24.19-24.21 cleanup-hook crash caused by rebuilding the old 12.x addon from source. Install verification now performs a real sqlite-vec write and nearest-neighbor query, and the MCP integration test covers text search, vector search, and reading the returned archive.
 
 ## [1.6.0] - 2026-09-08

@@ -238,6 +238,11 @@ export EPISODIC_MEMORY_CODEX_BIN=/path/to/codex
 # Disable the summarization pass entirely (search is unaffected)
 export EPISODIC_MEMORY_SKIP_SUMMARIES=1
 
+# Minimum whole minutes from the start of one admitted background sync to
+# the next. The default is 30, including for invalid values. Set 0 to disable
+# the cooldown. Foreground sync still copies, indexes, and summarizes on demand.
+export EPISODIC_MEMORY_SYNC_MIN_INTERVAL_MINUTES=30
+
 # Disable the automatic background sync entirely (hooks stop indexing new
 # conversations; explicit `episodic-memory sync` still works). Search over
 # already-indexed conversations is unaffected. Complements
