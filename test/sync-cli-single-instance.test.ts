@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { spawnSync, spawn } from 'child_process';
 import Database from 'better-sqlite3';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync } from 'fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync, readdirSync, statSync, utimesSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { tmpdir } from 'os';
@@ -16,9 +16,9 @@ interface RunResult {
   stderr: string;
 }
 
-function runWith(env: Record<string, string>): RunResult {
-  const result = spawnSync(process.execPath, [SYNC_CLI], {
-    env: { ...process.env, ...env, EPISODIC_MEMORY_SUMMARIZER_GUARD: undefined as any },
+function runWith(env: Record<string, string>, ...args: string[]): RunResult {
+  const result = spawnSync(process.execPath, [SYNC_CLI, ...args], {
+    env: { ...process.env, EPISODIC_MEMORY_SYNC_MIN_INTERVAL_MINUTES: undefined, EPISODIC_MEMORY_DISABLE_AUTO_SYNC: undefined, ...env, EPISODIC_MEMORY_SUMMARIZER_GUARD: undefined as any },
     timeout: 30_000,
     encoding: 'utf-8',
   });
@@ -137,6 +137,73 @@ describe('sync-cli single-instance lock (#97)', () => {
 
   afterEach(() => {
     try { rmSync(testDir, { recursive: true, force: true }); } catch {}
+  });
+
+  const logs = (name: string) => join(testDir, 'config', 'logs', name);
+  const timestamp = () => logs('episodic-memory-sync.lock.last-start');
+
+  async function backgroundRun(heldLock = false): Promise<string> {
+    const log = logs('episodic-memory.log');
+    const offset = existsSync(log) ? statSync(log).size : 0;
+    expect(runWith(envOverrides, '--background').status).toBe(0);
+    let output = '';
+    await vi.waitFor(() => {
+      output = readFileSync(log).subarray(offset).toString();
+      expect(output).toMatch(/Sync complete|during cooldown|sync already running/);
+      if (!heldLock) expect(existsSync(logs('episodic-memory-sync.lock'))).toBe(false);
+    }, { timeout: 20_000 });
+    return output;
+  }
+
+  it('throttles consecutive background starts while foreground sync remains available', async () => {
+    expect(await backgroundRun()).toContain('Sync complete');
+    expect(existsSync(timestamp())).toBe(true);
+    const started = statSync(timestamp()).mtimeMs;
+    expect(await backgroundRun()).toContain('during cooldown');
+    expect(statSync(timestamp()).mtimeMs).toBe(started);
+    expect(readFileSync(logs('episodic-memory.log'), 'utf8').match(/Starting background sync/g)).toHaveLength(1);
+
+    const foreground = runWith(envOverrides);
+    expect(foreground.status).toBe(0);
+    expect(foreground.stdout).toContain('Sync complete');
+    expect(statSync(timestamp()).mtimeMs).toBe(started);
+  });
+
+  it.each([
+    [undefined, 31, true],
+    ['60', 31, false],
+    ['1', 2, true],
+    ['0', 0, true],
+    ['1.5', 20, false],
+    ['1x', 31, true],
+    ['-1', 20, false],
+    ['30', -5, true],
+  ] as const)('applies interval %s to a timestamp aged %s minutes', async (interval, age, admitted) => {
+    if (interval !== undefined) envOverrides.EPISODIC_MEMORY_SYNC_MIN_INTERVAL_MINUTES = interval;
+    writeFileSync(timestamp(), '');
+    const date = new Date(Date.now() - age * 60_000);
+    utimesSync(timestamp(), date, date);
+    const before = statSync(timestamp()).mtimeMs;
+    const output = await backgroundRun();
+    expect(output.includes('Starting background sync')).toBe(admitted);
+    expect(output.includes('Sync complete')).toBe(admitted);
+    expect(output.includes('during cooldown')).toBe(!admitted);
+    expect(statSync(timestamp()).mtimeMs !== before).toBe(admitted);
+  });
+
+  it('preserves the background timestamp on lock contention', async () => {
+    writeFileSync(timestamp(), '');
+    const before = statSync(timestamp()).mtimeMs;
+    const handle = acquireFileLock(logs('episodic-memory-sync.lock'));
+    expect(handle).not.toBeNull();
+    try {
+      const output = await backgroundRun(true);
+      expect(output).toContain('sync already running');
+      expect(output).not.toContain('Starting background sync');
+      expect(statSync(timestamp()).mtimeMs).toBe(before);
+    } finally {
+      releaseFileLock(handle!);
+    }
   });
 
   it('a worker skips ("sync already running") and exits 0 when the lock is already held', async () => {
